@@ -1,0 +1,413 @@
+\documentclass[reqno,a4paper,11pt]{amsart}
+
+\addtolength{\hoffset}{-0.6cm}
+\addtolength{\textwidth}{1.2cm}
+
+\numberwithin{equation}{section}
+
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath, amsthm, amssymb}
+\usepackage{mathtools}
+\usepackage{hyperref}
+\usepackage{xurl}
+\usepackage{booktabs}
+
+\newtheorem{theorem}{Theorem}[section]
+
+\emergencystretch=2em
+
+\def\R{{\mathbb R}}
+\newcommand{\Sph}{\mathbb{S}}
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\file}[1]{\nolinkurl{#1}}
+\newcommand{\cP}{\mathcal{P}}
+
+\begin{document}
+
+\title[The Thomson problem for thirteen points]{The Thomson problem for thirteen points:\\ the arguments of the proof}
+
+\date{December 2026}
+
+\begin{abstract}
+This note accompanies the Lean verification of the Thomson problem for thirteen points on the sphere $\Sph^2$. It states the theorem, the statements that the proof takes from its certificates, and the analytic arguments that lead from these statements to the theorem. All of it is verified in Lean; the note names the theorems of Lean that correspond to its statements.
+\end{abstract}
+
+\maketitle
+
+\section{The theorem}\label{sec:theorem}
+
+A \emph{configuration} is a family $x = (x_0, \dots, x_{12})$ of thirteen points of $\R^3$; we number the points from $0$ to $12$, as the Lean files do. If its points are distinct, then
+$$
+E(x) = \sum_{i<j} \frac{1}{|x_i - x_j|}
+$$
+is its Coulomb energy. The Thomson problem for thirteen points asks for the configurations of distinct points of the unit sphere $\Sph^2$ with the least energy. The minimizer of the energy has no closed form. The theorem names it by an explicit configuration nearby: let $X^{\circ}$ be the family of the thirteen points of $\R^3$ in Table \ref{tab:xcirc}.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+$i$ & \multicolumn{3}{c}{coordinates of $X^{\circ}_i$} \\
+\midrule
+$0$ & $0$ & $0$ & $1$ \\
+$1$ & $0$ & $-0.791404137640406$ & $0.611293293702495$ \\
+$2$ & $0$ & $0.791404137640406$ & $0.611293293702495$ \\
+$3$ & $0$ & $-0.505243430298976$ & $-0.862976868832371$ \\
+$4$ & $0$ & $0.505243430298976$ & $-0.862976868832371$ \\
+$5$ & $-0.838675765549953$ & $0$ & $-0.544631031322307$ \\
+$6$ & $0.838675765549953$ & $0$ & $-0.544631031322307$ \\
+$7$ & $-0.865675724589267$ & $0$ & $0.500605173621734$ \\
+$8$ & $0.865675724589267$ & $0$ & $0.500605173621734$ \\
+$9$ & $-0.580142644525496$ & $-0.807802891283757$ & $-0.104350375354223$ \\
+$10$ & $-0.580142644525496$ & $0.807802891283757$ & $-0.104350375354223$ \\
+$11$ & $0.580142644525496$ & $-0.807802891283757$ & $-0.104350375354223$ \\
+$12$ & $0.580142644525496$ & $0.807802891283757$ & $-0.104350375354223$ \\
+\bottomrule
+\end{tabular}
+\medskip
+\caption{The configuration $X^{\circ}$.}\label{tab:xcirc}
+\end{table}
+
+\begin{theorem}[The Thomson problem for $13$ points]\label{thm:thomson13}
+There is a configuration $X^* = (X^*_0, \dots, X^*_{12})$ of distinct points of the unit sphere of $\R^3$ with the following properties.
+\begin{enumerate}
+    \item[(a)] $|X^*_{i,k} - X^{\circ}_{i,k}| \leq 10^{-10}$ for all $i = 0, \dots, 12$ and $k = 1, 2, 3$, where $X^*_{i,k}$ and $X^{\circ}_{i,k}$ denote the $k$-th coordinates of the points $X^*_i$ and $X^{\circ}_i$.
+    \item[(b)] $58.853230512 < E(X^*) \leq 58.853230612$.
+    \item[(c)] Let $x_0, \dots, x_{12}$ be distinct points of the unit sphere of $\R^3$. Then $E(x) \geq E(X^*)$, and equality holds if and only if there are an orthogonal matrix $U$ and a permutation $\sigma$ of $\{0, \dots, 12\}$ such that $x_i = U X^*_{\sigma(i)}$ for all $i$.
+\end{enumerate}
+\end{theorem}
+
+So the Coulomb energy of thirteen points on the sphere has a minimizer, the minimizer is unique up to orthogonal maps and relabelling, and its coordinates are known up to $10^{-10}$. The table $X^{\circ}$ is mapped to itself, up to a relabelling, by the reflections $(x_1, x_2, x_3) \mapsto (-x_1, x_2, x_3)$ and $(x_1, x_2, x_3) \mapsto (x_1, -x_2, x_3)$. The theorem does not state the symmetry group of the minimizer.
+
+{\sloppy In Lean the theorem is \lean{Thomson13.thomson\_13\_points}. The file \file{Showcase.lean} states it with Mathlib alone: the Euclidean space $\R^3$ with its norm, finite sums, linear isometries and permutations. The file \file{Showcase_WithProofs.lean} contains the same statement with its proof. The library states the theorem with coordinates, as the proposition \lean{N13.Thomson13} of the file \file{LeanCode/N13/Thomson.lean}. The theorem \lean{N13.T17A.thomson13} is a proof of this proposition, and \mbox{\file{Showcase_WithProofs.lean}} passes from it to the form of \file{Showcase.lean}. These theorems depend on the three standard axioms \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound} only.\par}
+
+\emph{The structure of the proof.} The proof has two halves, which meet in one set of configurations, the \emph{cell} $K$ of Section \ref{sec:halves}. The first half is a theorem about $K$: the energy has a minimizer on $K$, it is unique up to orthogonal maps, and it lies near $X^{\circ}$ (Theorem \ref{thm:cell}). The second half is the statement that every configuration of low energy lies in $K$ after a relabelling of its points (Theorem \ref{thm:route}). Section \ref{sec:halves} states the two theorems and derives Theorem \ref{thm:thomson13} from them. Both halves have a computational part. It consists of seven statements, (G1) to (G7), each of which is established by certificates: finite data, on which the kernel of Lean evaluates a checker whose soundness is a theorem of Lean. Section \ref{sec:comp} contains the statements (G1) to (G6), the proof of Theorem \ref{thm:route}, and the theorem about the configurations of $K$ that follows from them (Theorem \ref{thm:confine}). Section \ref{sec:local} contains statement (G7), on a neighbourhood of the minimizer (Theorem \ref{thm:gseven}). Section \ref{sec:analytic} contains the analytic arguments that lead from Theorems \ref{thm:confine} and \ref{thm:gseven} to Theorem \ref{thm:cell}. Section \ref{sec:lean} lists the parts of the proof in Lean. The proof follows the one for eleven points \cite{T11}; the differences are named where they occur.
+
+\section{The cell and the two halves of the proof}\label{sec:halves}
+
+For a configuration $x$ of points of $\Sph^2$ let $t_{ij} = \langle x_i, x_j \rangle$. Let $\cP$ be the set of the following $33$ pairs $i < j$:
+\begin{gather*}
+(0,1),\ (0,2),\ (0,7),\ (0,8),\ (1,7),\ (1,8),\ (1,9),\ (1,11),\ (2,7),\\
+(2,8),\ (2,10),\ (2,12),\ (3,4),\ (3,5),\ (3,6),\ (3,9),\ (3,11),\\
+(4,5),\ (4,6),\ (4,10),\ (4,12),\ (5,7),\ (5,9),\ (5,10),\ (6,8),\\
+(6,11),\ (6,12),\ (7,9),\ (7,10),\ (8,11),\ (8,12),\ (9,11),\ (10,12).
+\end{gather*}
+The inner products of the points of $X^{\circ}$ are at least $0.306$ for the pairs of $\cP$ and at most $-0.104$ for the other $45$ pairs. The pairs of $\cP$ are the edges of a triangulation of the sphere, in which the point $0$ has four neighbours, the points $7$ and $8$ have six, and the other ten points have five.
+
+The \emph{cell} $K$ consists of the configurations $x$ of thirteen points of $\Sph^2$ with
+$$
+\tfrac{1}{10} \leq t_{ij} \leq \tfrac{773}{1000} \ \text{ for } (i,j) \in \cP, \qquad t_{ij} \leq \tfrac{1}{10} \ \text{ for the other pairs } i < j .
+$$
+The points of a configuration of $K$ are distinct, and $K$ is compact. We fix the numbers
+$$
+\tilde E = \tfrac{58853230612}{10^9} = 58.853230612, \qquad E_- = \tilde E - 10^{-7} = 58.853230512 .
+$$
+Numerically the least energy is $58.8532306117$; it is smaller than $\tilde E$ by $2.98 \cdot 10^{-10}$.
+
+\begin{theorem}[The cell]\label{thm:cell}
+There is a configuration $X^* \in K$ with the following properties.
+\begin{enumerate}
+    \item[(a)] $|X^*_{i,k} - X^{\circ}_{i,k}| \leq 10^{-10}$ for all $i = 0, \dots, 12$ and $k = 1, 2, 3$.
+    \item[(b)] $E_- < E(X^*) \leq \tilde E$.
+    \item[(c)] Every $x \in K$ satisfies $E(x) \geq E(X^*)$. If $x \in K$ and $E(x) = E(X^*)$, then there is an orthogonal matrix $U$ with $x_i = U X^*_i$ for all $i$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[The route]\label{thm:route}
+Let $x$ be a configuration of thirteen distinct points of $\Sph^2$ with $E(x) \leq \tilde E$. Then there is a permutation $\sigma$ of $\{0, \dots, 12\}$ such that the configuration $(x_{\sigma(0)}, \dots, x_{\sigma(12)})$ lies in $K$.
+\end{theorem}
+
+In Lean, Theorem \ref{thm:cell} is the proposition \lean{N13.CellThomson13} of the file \file{LeanCode/N13/Statement.lean}, with the proof \lean{N13T.cellThomson13}, and Theorem \ref{thm:route} is the proposition \lean{N13.Route} of the file \file{LeanCode/N13/Analytic/Global.lean}, with the proof \lean{N13R.route}. Theorem \ref{thm:cell} says nothing about a configuration outside $K$, and no relabelling occurs in it: the cell fixes the numbering of the points. Theorem \ref{thm:route} does not state that a minimizer exists.
+
+\emph{Proof of Theorem \ref{thm:thomson13} from Theorems \ref{thm:cell} and \ref{thm:route}} (\lean{N13.thomson13\_of}). Let $X^*$ be the configuration of Theorem \ref{thm:cell}. Its points are distinct, since it lies in $K$, and (a) and (b) are those of Theorem \ref{thm:cell}. Let $x$ be a configuration of distinct points of $\Sph^2$. If $E(x) > \tilde E$, then $E(x) > E(X^*)$ by (b). If $E(x) \leq \tilde E$, then the configuration $y = (x_{\sigma(i)})_i$ of Theorem \ref{thm:route} lies in $K$ and has the energy $E(x)$. Hence $E(x) \geq E(X^*)$ by Theorem \ref{thm:cell}, and if equality holds, then $y_i = U X^*_i$ for an orthogonal matrix $U$, so that $x_i = U X^*_{\sigma^{-1}(i)}$ for all $i$. Conversely, a configuration that arises from $X^*$ by an orthogonal map and a relabelling has the energy $E(X^*)$. No compactness of the set of all configurations is used: Theorem \ref{thm:cell} contains the existence of its minimizer. \qed
+
+\section{The computational statements}\label{sec:comp}
+
+The proof enumerates the patterns of the inner products of a configuration of low energy: typed three-point bounds of the degrees $6$, $8$ and $10$ exclude all of them but nine, the cells of the nine patterns lie in two larger cells, and further bounds confine a configuration of low energy in these cells to the cell $K$ and then to a box around an explicit configuration.
+
+\subsection{The statements}
+
+Let $x = (x_0, \dots, x_{12})$ be a configuration of points of $\Sph^2$ with the inner products $t_{ij}$. It is \emph{separated} if its points are distinct and $t_{ij} \leq \tfrac{773}{1000}$ for all $i \neq j$.
+
+\emph{Patterns.} Let $\theta = \tfrac{1}{10}$. A \emph{pattern} on $k$ vertices is a graph $g$ with the vertices $0, \dots, k-1$. Distinct points $y_0, \dots, y_{k-1}$ of a configuration \emph{have the pattern} $g$ if $\langle y_a, y_b \rangle \geq \theta$ for every edge $\{a,b\}$ of $g$ and $\langle y_a, y_b \rangle \leq \theta$ for every other pair. A pair with the inner product $\theta$ satisfies both conditions. Hence any $k$ points have a pattern. The threshold lies between the two groups of the inner products of $X^{\circ}$, at a distance of $0.2$ from each: the points of $X^{\circ}$ have the pattern with the edges $\cP$.
+
+\emph{Cells and boxes.} A \emph{cell} is a family of intervals $I_{ab}$, $0 \leq a < b \leq 12$. A \emph{numbering} of a configuration is a bijection $p$ from $\{0, \dots, 12\}$ onto its points, and the configuration \emph{lies in the cell} with the numbering $p$ if $\langle p(a), p(b) \rangle \in I_{ab}$ for all $a < b$. The \emph{cell of a pattern} $g$ on thirteen vertices has the intervals $[\theta, \tfrac{773}{1000}]$ on the edges of $g$ and $[-1, \theta]$ on the other pairs. The cell $K$ of Section \ref{sec:halves} is the cell of the pattern with the edges $\cP$, with the numbering of the points by their indices.
+
+Let $\tilde X$ denote the configuration that arises from a numerical minimizer of the energy when the stereographic coordinates of its points are rounded to multiples of $2^{-24}$. Its points lie on $\Sph^2$ and have rational coordinates, with denominators of at most $49$ bits. Let $\tau_{ab}$, $a < b$, be the multiples of $2^{-24}$ that the certificate of (G6) contains; they are the inner products of the numerical minimizer, rounded, with one number for the pairs that the two reflections of Section \ref{sec:theorem} carry into each other. For $\delta > 0$ the \emph{box} $B_\delta$ is the cell with the intervals $[\tau_{ab} - \delta, \, \tau_{ab} + \delta]$, whose end points are rounded outwards to four decimal places and which are cut to the intervals of $K$.
+
+\emph{The extended cells.} Four classes of pairs have inner products of $X^{\circ}$ next to the threshold:
+\begin{align*}
+O_1 &= \{(1,3),\ (2,4)\} && \text{with the inner product } -0.1277, \\
+O_2 &= \{(0,9),\ (0,10),\ (0,11),\ (0,12)\} && \text{with the inner product } -0.1044, \\
+O_3 &= \{(1,7),\ (1,8),\ (2,7),\ (2,8)\} && \text{with the inner product } \phantom{-}0.3060, \\
+O_4 &= \{(9,11),\ (10,12)\} && \text{with the inner product } \phantom{-}0.3269 .
+\end{align*}
+For a union $S$ of these classes let $K^+(S)$ be the cell with the intervals of $K$, except that the pairs of $S$ have the interval $[-1, \tfrac{773}{1000}]$. We use two such cells,
+$$
+A = K^+(O_1 \cup O_2 \cup O_4), \qquad B = K^+(O_1 \cup O_3 \cup O_4) ,
+$$
+in each of which eight pairs have no threshold. The cell $K^+(S)$ contains the cell of every pattern that differs from the pattern of $X^{\circ}$ in pairs of $S$ only.
+
+The statements are the following.
+\begin{enumerate}
+    \item[(G1)] The configuration $\tilde X$ lies in $K$, and $E(\tilde X) \leq \tilde E$.
+    \item[(G2)] If the points of $x$ are distinct and $E(x) \leq \tilde E$, then $t_{ij} < \tfrac{773}{1000}$ for all $i \neq j$.
+    \item[(G3)] \emph{The exclusions.} For each of $2504$ patterns on $7$, $8$, $9$ or $13$ vertices: no separated configuration $x$ with $E(x) \leq \tilde E$ has points with this pattern.
+    \item[(G4)] \emph{The enumeration.} The points of a separated configuration $x$ with $E(x) \leq \tilde E$ have, in some numbering, one of nine patterns on thirteen vertices.
+    \item[(G5)] \emph{The cells.} The cell of each of the nine patterns lies, after a relabelling of the vertices, in $A$ or in $B$. If a configuration of distinct points lies in $A$ or in $B$ with a numbering $p$ and does not lie in the box $B_{1/5}$ with this numbering, then $E(x) > \tilde E$. The box $B_{1/5}$ lies in $K$. If a configuration of distinct points lies in $K$ with a numbering $p$ and does not lie in the box $B_{1/10}$ with this numbering, then $E(x) > \tilde E$.
+    \item[(G6)] \emph{The inner box.} If a configuration $x$ of distinct points lies in the box $B_{1/10}$ with the numbering $p$, then
+    \begin{equation}\label{eq:pen}
+    E(x) - \tfrac{3}{1000} \sum_{a<b} \bigl( \langle p(a), p(b) \rangle - \tau_{ab} \bigr)^2 > E_- .
+    \end{equation}
+    \item[(G7)] \emph{The local constants.} Bounds for the terms of the first, second and third order of the energy at a configuration near $\tilde X$. Section \ref{sec:local} states them, for a polynomial that lies below the energy.
+\end{enumerate}
+
+\emph{Proof of Theorem \ref{thm:route}} (\lean{N13R.route}, generated module \file{Certificates/Route/N13R.lean}). Let $x$ be a configuration of distinct points of $\Sph^2$ with $E(x) \leq \tilde E$. By (G2) it is separated. By (G4) its points have one of the nine patterns in some numbering, where the proof of (G4) uses (G3); so $x$ lies in the cell of this pattern, and by the first part of (G5) it lies in $A$ or in $B$ with a numbering $p$. Since $E(x) \leq \tilde E$, the second and the third part of (G5) show that $x$ lies in $B_{1/5}$ and hence in $K$ with the numbering $p$. \qed
+
+\begin{theorem}\label{thm:confine}
+Let $x \in K$ with $E(x) \leq \tilde E$. Then
+$$
+E(x) - \tfrac{3}{1000} \sum_{a<b} \bigl( t_{ab} - \tau_{ab} \bigr)^2 > E_- , \qquad\text{and hence}\qquad \sum_{a<b} \bigl( t_{ab} - \tau_{ab} \bigr)^2 < \tfrac{1}{30000} .
+$$
+The configuration $\tilde X$ lies in $K$, and $E(\tilde X) \leq \tilde E$.
+\end{theorem}
+
+In Lean these are the theorems \lean{N13T.cell\_hyp} and \lean{N13T.nonempty} of the generated module \file{Certificates/Theorem/N13T.lean}. The proof is short: by the last part of (G5) the configuration lies in the box $B_{1/10}$, \eqref{eq:pen} is (G6), and the second inequality follows with $E(x) \leq \tilde E = E_- + 10^{-7}$. The second part is (G1); it shows that the hypothesis of the theorem is satisfied. So each of the $78$ inner products of a configuration of $K$ with energy at most $\tilde E$ differs from $\tau_{ab}$ by less than $0.0058$.
+
+\subsection{The certificates of (G3), (G5) and (G6)}\label{sec:normal}
+
+A certificate of (G3), (G5) or (G6) is a typed three-point bound on $\Sph^2$ of the degree $6$, $8$ or $10$. For (G3) with a pattern on $k$ vertices it has $k$ classes of one point and one class of the $13-k$ other points; for (G5) and (G6) every point is a class. Its rooted forms use the kernels of the circle: $R_0 = 1$, $R_1 = A$ and $R_{k+1} = 2 A R_k - W R_{k-1}$, with $A = t - uv$ and $W = (1-u^2)(1-v^2)$.
+
+The kernel $R_k$ at $A = \langle a, a' \rangle$ and $W = |a|^2 |a'|^2$, for vectors $a, a'$ of the plane, is the real part of $(z \bar w)^k$ for the complex numbers $z$, $w$ of the two vectors. Hence the matrix of $R_k$ at finitely many vectors is positive semidefinite for every $k$, and the proof of this fact in Lean needs no table of harmonic polynomials. With it we obtain the typed three-point bound on the unit sphere of $\R^3$ (\lean{typed\_bound2}) and the theorem of a certificate (\lean{coulomb2\_gt\_rows}): for thirteen distinct points of $\Sph^2$ whose classes and inner products lie in the domain of the certificate, the energy exceeds the bound that the checker computes.
+
+A pair type has a pair polynomial $K$ and a polynomial $P$ of degree two. The certificate bounds $\sum K$, and the sign condition is $K + P \leq (2-2t)^{-1/2}$ on the interval of the pair type. For an exclusion and for a cell $P = 0$. For the inner box $P = \tfrac{3}{1000} (t - \tau_{ab})^2$, which yields \eqref{eq:pen}.
+
+\emph{The degree.} The checker, its soundness and the normal form of a certificate are those of the proof for eleven points, where every certificate has the degree $6$. A certificate stores the coefficients of its polynomials at the positions of a \emph{layout}, and the eight weights of a triple type carry sums of squares whose degrees depend on the degree $D$ of the certificate: $3, 2, 1$ for $D = 6$, $4, 3, 2$ for $D = 8$ and $5, 4, 3$ for $D = 10$. The theorem of the typed bound uses the degree through one hypothesis only, that the layout is injective on the monomials of degree at most $D$. The kernel proves it for the layouts of the degrees $8$ and $10$ (\lean{N13.Enum.layoutInj\_8}, \lean{layoutInj\_10}).
+
+\subsection{Exclusions and the enumeration}
+
+\emph{(G3).} A check for the kernel (\lean{N13.Enum.patOk}) establishes that the domain of a certificate is that of a pattern $g$ on $k$ labelled points: the intervals are $[\theta, \tfrac{773}{1000}]$ on the edges of $g$, $[-1, \theta]$ on the other pairs of labelled points and $[-1, \tfrac{773}{1000}]$ on the pairs with a further point, and the domain has no further inequalities. Then the theorem of the certificate excludes the pattern (\lean{N13.Enum.excl\_of\_rows}): a separated configuration with $k$ points of this pattern is labelled by these points, lies in the domain, and has energy above $\tilde E$. Table \ref{tab:excl} lists the exclusions by the number of vertices and by the degree. A bound of a higher degree is used where the bound of the lower degree does not exceed $\tilde E$. No pattern on $10$, $11$ or $12$ vertices is excluded. The smallest excess of the exact bound of an exclusion over $\tilde E$ is $1.09 \cdot 10^{-4}$.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+vertices & degree $6$ & degree $8$ & degree $10$ & all \\
+\midrule
+$7$ & $240$ & $353$ & $94$ & $687$ \\
+$8$ & $1$ & $92$ & $156$ & $249$ \\
+$9$ & & $97$ & & $97$ \\
+$13$ & $1471$ & & & $1471$ \\
+\midrule
+all & $1712$ & $542$ & $250$ & $2504$ \\
+\bottomrule
+\end{tabular}
+\medskip
+\caption{The exclusions of (G3) by the number of vertices of the pattern and by the degree of the certificate.}\label{tab:excl}
+\end{table}
+
+\emph{(G4).} The enumeration follows one chain of sets of points of the configuration, from the empty set to all thirteen points. For $k \leq 13$ let $F_k$ be a table of patterns on $k$ vertices, the patterns that are \emph{kept}. A step passes from $k$ points with a pattern $g$ of $F_k$ to $k+1$ points: it adds a point of the configuration outside the $k$ points. Let $S$ be the set of the labelled points whose inner product with the new point is at least $\theta$. The $k+1$ points have the \emph{extension} of $g$ by $S$, in which the new vertex is joined to the vertices of $S$. The table has to show, for every set $S$, that the extension is a pattern of $F_{k+1}$ with other labels, or that it contains a pattern that is excluded; the excluded patterns are those of (G3). One check serves both kinds: a map of the vertices embeds one pattern into another (\lean{embOk}).
+
+A table with one entry for every pattern of $F_k$ and every set $S$, as in the proof for eleven points, would have $38.1$ million entries. Here the \emph{row} of a pattern $g$ on $k$ vertices is a binary tree. The tree decides the vertices $0, 1, 2, \dots$ of $g$ in this order: whether the vertex belongs to $S$ or not. A leaf of the depth $d$ belongs to a set $I$ of vertices below $d$ and stands for all sets $S$ with $S \cap \{0, \dots, d-1\} = I$. It is accepted in two cases. Either $d = k$, and a map embeds a pattern of $F_{k+1}$ into the extension of $g$ by $I$, so that the extension is that pattern with other labels. Or a map embeds an excluded pattern into the extension by $I$ such that all its images are vertices below $d$ or the new vertex; these vertices have the same adjacencies in the extension by every $S$ of the leaf, so that each of these extensions contains the excluded pattern. The kernel reads the leaves of a row in preorder, with a stack of the subtrees that are still to come (\lean{N13.Enum.rowOk}). If it accepts the row, then every set $S$ has a leaf that is accepted for it (\lean{rowOk\_sound}), and the step from $k$ to $k+1$ points follows (\lean{N13.Enum.step}).
+
+For $k \leq 6$ the table $F_k$ contains every graph on $k$ vertices up to isomorphism: $1, 1, 2, 4, 11, 34$ and $156$ graphs. The tables for $k = 7, \dots, 13$ have $357$, $1051$, $2661$, $5150$, $6324$, $4439$ and $9$ patterns. The $20191$ rows of the levels $0$ to $12$ have $5845196$ leaves; $246008$ of them keep a pattern and $5599188$ refer to an excluded pattern. The theorem of the step is applied thirteen times, and the result is (G4) with the nine patterns of $F_{13}$ (\lean{N13E.enum}). The enumeration needs no statement about all subsets of the points and no notion of a minimizer: every extension of a kept pattern is covered by a leaf, and the kernel checks a leaf by at most $78$ tests of pairs of vertices.
+
+\subsection{Cells, the inner box and the two bounds}
+
+\emph{(G5), the peel.} Let $c$ be a cell, $b$ a box inside it, and fix an order of the $78$ pairs. For a pair and one of its two sides, the \emph{slab} is the cell in which the pairs before this pair have their intervals of $b$, the pair has the part of its interval of $c$ on this side of $b$, and the other pairs have their intervals of $c$. Every configuration of $c$ lies in $b$ or in a slab: consider a pair outside the box with the least position (\lean{peel\_cover}). The proof does not use that the positions of the pairs differ. We give the same position to the pairs that the two reflections of Section \ref{sec:theorem} carry into each other; this yields $28$ classes of pairs. The cells $K$, $A$ and $B$ and the boxes are invariant under the relabellings of the points that the reflections induce, so that the slabs of the pairs of a class are images of one slab under these relabellings, and one certificate serves a class and a side. For a pair and a side the kernel checks that the slab, read with the labels of such a relabelling, lies in the cell of the certificate (\lean{ivsSubPerm}); a lemma then moves a configuration from the slab into that cell (\lean{inCell\_perm}). A side of a pair on which the box reaches the end of the cell needs no certificate. The checks for the kernel are therefore tests of a side of a pair, $156$ for each peel.
+
+\emph{The four peels.} For the cell $K$ there are two peels: of $K$ around the box $B_{1/5}$, with $50$ certificates for $142$ sides, and of $B_{1/5}$ around $B_{1/10}$, with $53$ certificates for $150$ sides (\lean{N13C.cellC}). All these certificates have the degree $6$, and their exact bounds exceed $\tilde E$ by $6.8 \cdot 10^{-4}$ at the least in the first peel and by $3.4 \cdot 10^{-4}$ in the second. For each of the cells $A$ and $B$ there is one peel around the box $B_{1/5}$, with $50$ certificates for $142$ sides (\lean{N13CX.inA}, \lean{inB}). Of the $100$ certificates of these two peels, $74$ have the degree $6$ and $26$ the degree $8$; the smallest excess of an exact bound over $\tilde E$ is $3.1 \cdot 10^{-5}$. The kernel also checks that the box $B_{1/5}$ lies in $K$.
+
+\emph{Why extended cells.} Numerically the minimizer has two soft directions: on the tangential displacements modulo rotations the form $Q$ of Section \ref{sec:local}, the term of the second order of the energy, has the two small eigenvalues $0.019$ and $0.039$. They carry a configuration from the minimizer to the threshold of a pair of the classes $O_1$ to $O_4$ at a cost of energy below $10^{-3}$, so that besides $K$ the cells of eight further patterns contain configurations whose energy is less than $2.2 \cdot 10^{-3}$ above the least energy. A single certificate for such a cell does not have a bound above $\tilde E$. Each of these eight patterns arises from the pattern of $X^{\circ}$, after a relabelling, when one or two pairs of the four classes change their side of the threshold. The nine patterns that (G4) keeps are the pattern of $X^{\circ}$ and these eight. For each of them the kernel checks the containment of its $78$ intervals in those of $A$ or of $B$, read with the labels of a relabelling: seven of them lie in $A$ and two in $B$. A peel of an extended cell around the box $B_{1/5}$ treats all its patterns at once. The cell $K^+(O_1 \cup O_2 \cup O_3 \cup O_4)$ cannot be used: numerically it contains relabelled copies of the minimizer outside the box. These observations guided the choice of the cells; the proof uses only the statements (G1) to (G7).
+
+\emph{(G6).} A check establishes that the polynomial $P$ of every pair type is $\tfrac{3}{1000} (t - \tau_{ab})^2$ with the numbers $\tau_{ab}$ of a table (\lean{pensAre}). The exact bound of the certificate is $58.853230592$; it exceeds $E_-$ by $7.99 \cdot 10^{-8}$ and lies $2.0 \cdot 10^{-8}$ below $\tilde E$. The analytic part needs a bound this close to the least energy, since the quadratic form of the energy is small in the soft directions.
+
+\emph{(G1).} For every pair of points of $\tilde X$ the kernel tests, in integers, a lower bound $r/2^{48}$ for the distance, and it sums the numbers $\lceil 2^{96}/r \rceil$. The upper bound for $E(\tilde X)$ that results is $2.97 \cdot 10^{-10}$ below $\tilde E$. A further check tests the $78$ inner products of $\tilde X$ against the intervals of $K$.
+
+\emph{(G2).} The certificate of (G2) is a bound by linear programming: a polynomial $h = \sum_{n \leq 9} h_n P_n$ in Legendre polynomials with $h_n \geq 0$ and $h \leq (2-2t)^{-1/2}$. Its bound for the energy of thirteen points is $58.7573250$, so that the budget is $\tilde E$ minus this number, $0.09591$. A pair with $\tfrac{773}{1000} \leq t \leq \tfrac{49993}{50000}$ has a slack $(2-2t)^{-1/2} - h(t)$ of at least $\tfrac{9921}{100000}$, which exceeds the budget, and a pair with $t > \tfrac{49993}{50000}$ alone has an energy above $\tilde E$. The positivity of the Legendre kernels follows from the kernels of the circle: by the addition theorem $P_n(\langle x, y \rangle)$ is a sum of terms $w \, q(u) \, q(v) \, R_m(t - uv, (1-u^2)(1-v^2))$ with $w \geq 0$, where $u$, $v$ are the third coordinates of $x$, $y$, and every term is positive semidefinite by the fact of Section \ref{sec:normal}. The expansion of $h$ has $39$ terms, and Lean proves the identity by \lean{ring}. The two sign conditions are instances of the check of the potential, with $14$ pieces (\lean{N13LP.top}).
+
+\section{The local constants}\label{sec:local}
+
+Statement (G7) concerns a neighbourhood of the minimizer. Every part of it is a statement about an explicit polynomial.
+
+\emph{A polynomial below the energy.} Let $f(t) = (2 - 2t)^{-1/2}$, so that $E(x) = \sum_{i<j} f(t_{ij})$. Let $t_0, t \in (-1, 1)$, and let $u = (2 - 2t_0)^{1/2}$ and $s = (2 - 2t)^{1/2}$. Then
+\begin{equation}\label{eq:minorant}
+f(t) - \sum_{k=0}^{3} \frac{f^{(k)}(t_0)}{k!} \, (t - t_0)^k = \frac{(u - s)^4 \, (5 s^3 + 20 s^2 u + 29 s u^2 + 16 u^3)}{16 \, s \, u^7} \geq 0 .
+\end{equation}
+So $f$ lies above each of its Taylor polynomials of degree three. With $w = f(t_0)$ the coefficients of this polynomial are $f'(t_0) = w^3$, $\tfrac12 f''(t_0) = \tfrac32 w^5$ and $\tfrac16 f'''(t_0) = \tfrac52 w^7$. Let $p$ be a configuration of thirteen points of $\R^3$ with $t^0_{ij} = \langle p_i, p_j \rangle < 1$, and let $y$ be a configuration of points of $\Sph^2$. Then
+$$
+E(y) \geq \sum_{i<j} \Bigl( f(t^0_{ij}) + \alpha_{ij} \Delta_{ij} + \beta_{ij} \Delta_{ij}^2 + \varsigma_{ij} \Delta_{ij}^3 \Bigr), \qquad \Delta_{ij} = \langle y_i, y_j \rangle - t^0_{ij} ,
+$$
+where $\alpha_{ij}, \beta_{ij}, \varsigma_{ij}$ are the three coefficients at $t^0_{ij}$. The right-hand side is a polynomial in $y$. No remainder of a Taylor expansion occurs, and no bound for a fourth derivative is needed.
+
+\emph{The forms.} A \emph{displacement} is a family $x = (x_0, \dots, x_{12})$ of vectors of $\R^3$, and $|x|^2 = \sum_i |x_i|^2$. It is \emph{tangential} if $\langle p_i, x_i \rangle = 0$ for all $i$. For a pair $i < j$ let
+$$
+L_{ij}(x) = \langle p_i, x_j \rangle + \langle x_i, p_j \rangle, \qquad
+\psi_{ij}(x) = \langle x_i, x_j \rangle - \tfrac12 \, t^0_{ij} \bigl( |x_i|^2 + |x_j|^2 \bigr),
+$$
+$$
+\rho_{ij}(x) = - \tfrac12 \bigl( |x_j|^2 \langle x_i, p_j \rangle + |x_i|^2 \langle p_i, x_j \rangle \bigr) .
+$$
+If the points of $p$ lie on the sphere and $y_i$ is the point of the sphere near $p_i$ for which $y_i - p_i$ has the tangential part $x_i$, then $L_{ij}$, $\psi_{ij}$ and $\rho_{ij}$ are the terms of the first, second and third order of $\Delta_{ij}$ in $x$. For numbers $a_{ij}, b_{ij}, c_{ij}$ let
+\begin{align*}
+Q(x) &= \sum_{i<j} a_{ij} \psi_{ij}(x) + b_{ij} L_{ij}(x)^2, \\
+C(x) &= \sum_{i<j} c_{ij} L_{ij}(x)^3 + 2 b_{ij} L_{ij}(x) \psi_{ij}(x) + a_{ij} \rho_{ij}(x) .
+\end{align*}
+With the coefficients $\alpha, \beta, \varsigma$ these are the terms of the second and third order of the polynomial. Finally let
+$$
+\pi(x) = \sum_i \langle p_i, x_i \rangle^2 + \Bigl| \sum_i p_i \times x_i \Bigr|^2 .
+$$
+The form $\pi$ vanishes for the tangential displacements with $\sum_i p_i \times x_i = 0$. This condition removes the rotations: a configuration near $p$ has a rotation whose displacement satisfies it. In Lean the second term of $\pi$ is written with inner products, by the identity of Lagrange.
+
+\begin{theorem}\label{thm:gseven}
+There are a configuration $p$ of thirteen points of $\R^3$ whose coordinates are multiples of $2^{-60}$ and numbers $a_{ij} = a_{ji}$, $b_{ij} = b_{ji}$, $c_{ij} = c_{ji}$, multiples of $2^{-60}$, with the following properties, where $t^0_{ij} = \langle p_i, p_j \rangle$ and $w_{ij} = f(t^0_{ij})$.
+\begin{enumerate}
+    \item[(a)] $\bigl| |p_i|^2 - 1 \bigr| \leq 2^{-60}$ for all $i$, and $t^0_{ij} \leq \tfrac{5}{8}$ for all $i < j$.
+    \item[(b)] $|a_{ij} - w_{ij}^3| \leq \varepsilon$, $|b_{ij} - \tfrac32 w_{ij}^5| \leq \tfrac32 \varepsilon$ and $|c_{ij} - \tfrac52 w_{ij}^7| \leq \tfrac52 \varepsilon$ for all $i < j$, with $\varepsilon = 2^{-60}$.
+    \item[(c)] With $F_i = \sum_{j \neq i} a_{ij} p_j$ we have $\sum_i \bigl| F_i - \langle F_i, p_i \rangle \, p_i \bigr|^2 \leq \gamma^2$ for a number $\gamma < 9.8 \cdot 10^{-18}$.
+    \item[(d)] $\sum_{j \neq i} a_{ij} \leq \tfrac{3475}{512}$, $\sum_{j \neq i} b_{ij} \leq \tfrac{1249}{128}$ and $\sum_{j \neq i} c_{ij} \leq \tfrac{18291}{1024}$ for all $i$.
+    \item[(e)] $\tfrac{39}{2048} \, |x|^2 \leq Q(x) + 16384 \, \pi(x)$ for all displacements $x$.
+    \item[(f)] $\tfrac{1085}{256} \, |x|^2 \leq \sum_{i<j} L_{ij}(x)^2 + 64 \, \pi(x)$ for all displacements $x$.
+    \item[(g)] $C(x)^2 \leq \bigl( \tfrac{89}{16} \bigr)^2 \, |x|^6$ for all tangential displacements $x$.
+    \item[(h)] $\sum_{a<b} \bigl( t^0_{ab} - \tau_{ab} \bigr)^2 \leq 2^{-44}$ for the numbers $\tau_{ab}$ of Theorem \ref{thm:confine}.
+\end{enumerate}
+\end{theorem}
+
+In Lean the properties (a) to (g) are the theorem \lean{N13L.g7}, a term of the structure \lean{N13.Local.G7}, and (h) is the theorem \lean{N13L.link\_0}. Lean reports the three standard axioms for them. In (b) the theorem is stated for every number $w > 0$ with $w^2 (2 - 2 t^0_{ij}) = 1$. Identity \eqref{eq:minorant} is not part of the theorem; it belongs to the analytic arguments.
+
+\emph{The reference configuration.} The configuration $p$ is not $\tilde X$. We refine $\tilde X$ by Newton's method for the energy on the product of the spheres, with $70$ digits, until the gradient has the norm $2.3 \cdot 10^{-70}$, and we round the coordinates to multiples of $2^{-60}$. Hence $p$ does not lie on the sphere exactly, and it is not critical exactly: (a) and (c) bound the two defects. Statement (h) ties $p$ to Theorem \ref{thm:confine}. The largest difference between a number $\tau_{ab}$ and $t^0_{ab}$ is $2.8 \cdot 10^{-8}$; the numbers $\tau_{ab}$ are multiples of $2^{-24}$. The configuration $X^{\circ}$ of Theorem \ref{thm:thomson13} is $p$ with its coordinates rounded to $15$ decimal places.
+
+\emph{The constants.} The constants $\kappa = \tfrac{39}{2048}$ of (e), $\sigma^2 = \tfrac{1085}{256}$ of (f) and $c_3 = \tfrac{89}{16}$ of (g) decide whether the analytic part closes. For eleven points they are $\tfrac{371}{8192}$, $\tfrac{3643}{1024}$ and $\tfrac{113}{32}$: the quadratic form of thirteen points is $2.4$ times as small in its softest direction, and the cubic form is $1.6$ times as large. By (f) and (h) the confinement of Theorem \ref{thm:confine} becomes a bound for the displacement of a minimizer. To first order this bound is $|x| \leq 0.00577 / \sigma = 0.0028$, where $0.00577$ is the sum of the roots of $\tfrac{1}{30000}$ and of the bound of (h). By (g) the term of the third order is at most $c_3 |x| \cdot |x|^2$ with $c_3 |x| \leq 0.0156$ at this radius, and by (e) the term of the second order is at least $\kappa |x|^2$ with $\kappa = 0.01904$; the difference of the two factors is $0.0034$. This is why (G6) has the box $B_{1/10}$ and a bound within $10^{-7}$ of $\tilde E$: with a bound within $10^{-6}$, as for eleven points, the radius would be three times as large and the cubic term would exceed the quadratic one. The terms of higher order are bounded with the sums of (d), and the term of the first order with (c). This count is an estimate. Section \ref{sec:analytic} contains the argument, with the constants of its proof in Lean.
+
+\emph{The checks.} All data are integers at scales that are powers of two: the coordinates of $p$ and the coefficients at the scale $2^{60}$, the inner products at $2^{120}$. A signed integer is a pair of natural numbers with the value of their difference. For (e) the kernel computes the table of the form $Q + 16384 \, \pi - \kappa |x|^2$ on $\R^{39}$ from the data, entry by entry, and compares the upper triangle of its symmetric matrix with a matrix that the checker of positive definiteness of the library accepts with its witness. Its entries have $198$ bits; those of the matrix of (f) have $129$ bits. For (g) the kernel computes the table $T$ of six times the symmetric tensor of $C$, with the projections $1 - p_i p_i^{\mathsf T}$ in its linear forms, so that the statement for the tangential displacements needs no penalty. The table has $39^3$ entries. An entry vanishes unless its three indices belong to at most two points, so that $10696$ entries remain. The square of a cubic form is at most $|x|^4$ times the quadratic form of the Gram matrix $W_{aa'} = \sum_{b,k} T_{kab} T_{ka'b}$ of its flattening, by the Cauchy--Schwarz inequality. The kernel computes $W$ from the stored table, and the checker accepts the matrix $36 \, c_3^2 \cdot 2^{1200} - W$, whose entries have $1213$ bits. For (b) the kernel compares squares and computes no root: with $A = 2^{60} a_{ij}$ and $q = 2^{121} (1 - t^0_{ij})$ the number $2^{60} w_{ij}^3$ has the square $2^{480} / q^3$, and the tests are $(A - E)^2 q^3 \leq 2^{480} \leq (A + E)^2 q^3$; for $b$ and $c$ they use $q^5$ and $q^7$.
+
+\emph{Soundness.} The theorem \lean{N13.Local.g7\_of} derives the statement from the checks. The files of this proof and of the checks are those of the folder \file{LeanCode/N13/Local/}, with $2689$ lines in $11$ files; the two files of the checks import no file of Mathlib. They are the files of the proof for eleven points with $39$ coordinates in place of $33$. The proof evaluates the tables as real forms, with an indicator of the diagonal in the place of the tests of the kernel. It uses the soundness of the checker of positive definiteness, and the lemma on the stored upper triangle of the folder \file{LeanCode/N14/}, as they are.
+
+\section{The analytic arguments}\label{sec:analytic}
+
+Theorems \ref{thm:confine} and \ref{thm:gseven} contain what the proof of Theorem \ref{thm:cell} takes from its certificates. In this section we give the analytic arguments that lead from them to Theorem \ref{thm:cell}. They are those of the proof for eleven points \cite{T11}, with four changes: the minimizer is one of the compact cell $K$, no relabelling occurs, a minimizer is critical because it is a local minimizer among all configurations, and the constants are those of Theorem \ref{thm:gseven}.
+
+\subsection{The analytic statements}
+
+Table \ref{tab:an} lists the analytic statements in the order of the proof, with the theorems of Lean that contain them (namespace \lean{N13.Analytic}, folder \file{LeanCode/N13/Analytic/}). We use the notation of Section \ref{sec:local}: $f(t) = (2-2t)^{-1/2}$, the reference configuration $p$ with $t^0_{ij} = \langle p_i, p_j \rangle$, the coefficients $a_{ij}, b_{ij}, c_{ij}$, the forms $L_{ij}$, $\psi_{ij}$, $Q$, $C$ and $\pi$, and the constants $\kappa = \tfrac{39}{2048}$, $\sigma^2 = \tfrac{1085}{256}$ and $c_3 = \tfrac{89}{16}$ of Theorem \ref{thm:gseven}. Let $\nu$, $\varepsilon$ and $\gamma$ denote the bounds of (a), (b) and (c) of that theorem; the proof uses $\nu, \gamma \leq 10^{-17}$ and $\varepsilon \leq 10^{-18}$.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}lp{0.50\textwidth}p{0.26\textwidth}p{0.08\textwidth}@{}}
+\toprule
+ & analytic statement & Lean & state \\
+\midrule
+(A1) & the energy of a configuration of the sphere is $\sum_{i<j} f(\langle x_i, x_j \rangle)$, and it does not change under orthogonal maps and relabellings & \lean{energy\_eq\_En}, \newline \lean{energy\_mulVec}, \newline \lean{energy\_comp\_perm} & proved \\
+(A2) & identity \eqref{eq:minorant}; $f$ lies below its tangent plus a quadratic; $f(t/m) = \sqrt{m} \, f(t + 1 - m)$ & \lean{taylor3}, \lean{upper2}, \newline \lean{fpot\_div} & proved \\
+(A3) & the energy has a minimizer on the cell $K$ & \lean{exists\_minimizer} & proved \\
+(A4) & a local minimizer of the energy is critical & \lean{critical} & proved \\
+(A5) & the alignment: an orthogonal map $U$ for which $\sum_a (U y_a) \, p_a^{\mathsf T}$ is symmetric and positive semidefinite & \lean{exists\_align} & proved \\
+(A6) & an inequality of Procrustes type; the second term of $\pi$ vanishes for an aligned configuration & \lean{procrustes}, \newline \lean{penf\_of\_sym} & proved \\
+(A7) & rigidity: from the changes of the inner products to the displacement & \lean{rigid\_apriori}, \newline \lean{rigid\_refine} & proved \\
+(A8) & the lower bound for the polynomial below the energy near $p$ & \lean{expand\_lower} & proved \\
+(A9) & the gap of the energy; a minimizer of $K$ lies within $5 \cdot 10^{-11}$ of $p$ & \lean{energy\_gap}, \newline \lean{close\_of\_min} & proved \\
+(A10) & uniqueness: two minimizers near $p$ in the gauge coincide & \lean{unique} & proved \\
+(A11) & Theorem \ref{thm:confine} for configurations in coordinates; a configuration of the sphere near $p$ lies in $K$ & \lean{cell\_confine}, \newline \lean{near\_cell} & proved \\
+(A12) & the assembly & \lean{cellThomson13\_of} \newline (Theorem \ref{thm:cell}) & proved \\
+(A13) & the step of Section \ref{sec:halves} & \lean{thomson13\_of} \newline (Theorem \ref{thm:thomson13}) & proved \\
+\bottomrule
+\end{tabular}
+\medskip
+\caption{The analytic statements of the proof of Theorems \ref{thm:cell} and \ref{thm:thomson13} and their state.}\label{tab:an}
+\end{table}
+
+\subsection{Existence, a neighbourhood of the reference configuration, criticality}
+
+\emph{Existence.} All inner products of a configuration $x \in K$ are at most $\tfrac{773}{1000}$, hence $|x_i - x_j|^2 \geq \tfrac{227}{500}$ for all $i \neq j$. So the energy is continuous on $K$. The set $K$ is a compact subset of $\R^{39}$, and it contains $\tilde X$ by Theorem \ref{thm:confine}. Hence the energy has a minimizer on $K$, and its energy is at most $E(\tilde X) \leq \tilde E$. No sublevel set of the energy is needed. The minimizer is one among the configurations of $K$ only; that it is a minimizer among all configurations follows with Theorem \ref{thm:route}, in Section \ref{sec:halves}.
+
+\emph{A neighbourhood of $p$ lies in $K$.} A check of the kernel shows that the numbers $\tau_{ab}$ lie in $[\tfrac{201}{1000}, \tfrac{672}{1000}]$ for the pairs of $\cP$ and are at most $-\tfrac{1}{1000}$ for the other pairs. By (h) of Theorem \ref{thm:gseven} every $t^0_{ab}$ differs from $\tau_{ab}$ by at most $2^{-22} \leq \tfrac{1}{1000}$. Hence
+$$
+\tfrac{1}{5} \leq t^0_{ab} \leq \tfrac{673}{1000} \ \text{ for } (a,b) \in \cP, \qquad t^0_{ab} \leq 0 \ \text{ for the other pairs:}
+$$
+the inner products of $p$ keep a distance of $\tfrac{1}{10}$ from the ends of the intervals of $K$. Let $w$ be a configuration of $\Sph^2$ with $|w_i - p_i|^2 \leq \tfrac{81}{100000}$ for all $i$. Then $|\langle w_i, w_j \rangle - t^0_{ij}| \leq \tfrac{58}{1000}$ for all $i < j$, and therefore $w \in K$. In particular the configuration $\hat p$ with the points $\hat p_i = p_i / |p_i|$ lies in $K$.
+
+\emph{Criticality.} Let $z$ be a configuration of $\Sph^2$ with $|z_i - z_j|^2 \geq \tfrac{227}{500}$ for all $i \neq j$, and let $r > 0$. Suppose that $E(z) \leq E(z')$ for every configuration $z'$ of distinct points of $\Sph^2$ with $|z'_i - z_i| \leq r$ for all $i$. Let $F^z_i = \sum_{j \neq i} f(\langle z_i, z_j \rangle)^3 \, z_j$. Then $F^z_i$ is a multiple of $z_i$ for every $i$. We prove this without a derivative. For $t_0, t < 1$, with $u = (2 - 2t_0)^{1/2}$ and $s = (2 - 2t)^{1/2}$,
+$$
+f(t) - f(t_0) - f'(t_0) \, (t - t_0) = \frac{(u - s)^2 \, (2u + s)}{2 \, s \, u^3} .
+$$
+So $f(t) \leq f(t_0) + f'(t_0)(t - t_0) + K (t - t_0)^2$ with a constant $K$, as long as $u$ and $s$ are bounded from below. Let $u_i$ be the part of $F^z_i$ that is orthogonal to $z_i$. For $\theta > 0$ the vector
+$$
+z_i(\theta) = \frac{(1 - \theta^2 |u_i|^2) \, z_i - 2 \theta \, u_i}{1 + \theta^2 |u_i|^2}
+$$
+is a unit vector, and it lies within $r$ of $z_i$ for small $\theta$. When $z_i$ is replaced by $z_i(\theta)$, the energy changes by at most $\langle F^z_i, z_i(\theta) - z_i \rangle + K' |z_i(\theta) - z_i|^2$, and this number is negative for small $\theta$ unless $u_i = 0$. In the proof for eleven points $z$ is a minimizer among all configurations; here the hypothesis is local, since a minimizer of the energy on $K$ is at first no more than that.
+
+\subsection{The alignment}
+
+Let $y$ and $p$ be configurations of thirteen points of $\R^3$. The orthogonal group of $\R^3$ is compact. Let $U$ maximize $\sum_a \langle p_a, U y_a \rangle$ on it, and let $S = \sum_a (U y_a) \, p_a^{\mathsf T}$. For an orthogonal matrix $G$ the value at $G U$ is the trace of $G S$. The comparison with the rotations of the three coordinate planes shows that $S$ is symmetric, and the comparison with the reflections $1 - 2 w w^{\mathsf T}$ shows that $\langle w, S w \rangle \geq 0$ for every unit vector $w$. The reflections are needed for the second property. We call $U y$ \emph{aligned} with $p$. The symmetry of $S$ is the condition $\sum_a p_a \times U y_a = 0$ of the gauge of Section \ref{sec:local}. No implicit function occurs: the rotation is a maximizer.
+
+\emph{An inequality of Procrustes type.} Let $y$ be aligned with $p$, and let $d = y - p$. Then
+\begin{equation}\label{eq:procrustes}
+\sum_{i,j} \bigl( \langle y_i, y_j \rangle - \langle p_i, p_j \rangle \bigr)^2 \geq \tfrac23 \sum_{i,j} \langle p_i, d_j \rangle^2 .
+\end{equation}
+Indeed, let $N = \sum_i d_i d_i^{\mathsf T}$, $T = \sum_i d_i p_i^{\mathsf T}$ and $R = \sum_i p_i p_i^{\mathsf T}$, so that $S = T + R$ and $T$ is symmetric. The left-hand side of \eqref{eq:procrustes} is the trace of $N^2 + 4 N T + 2 T^2 + 2 N R$, which equals
+$$
+\operatorname{tr} \bigl( N + \tfrac43 T \bigr)^2 + \tfrac29 \operatorname{tr} T^2 + \tfrac43 \operatorname{tr} N S + \tfrac23 \operatorname{tr} N R ,
+$$
+and $\operatorname{tr} N S = \sum_i \langle d_i, S d_i \rangle \geq 0$, $\operatorname{tr} N R = \sum_{i,j} \langle p_i, d_j \rangle^2$.
+
+\subsection{From the inner products to the displacement}
+
+Let $x$ be a minimizer of the energy on $K$. Then $E(x) \leq \tilde E$, and by Theorem \ref{thm:confine} we have $\sum_{a<b} ( \langle x_a, x_b \rangle - \tau_{ab} )^2 < \tfrac{1}{30000}$. The points of $p$ do not lie on the sphere exactly. We therefore pass to the points $y_a = |p_a| \, U x_a$ on the spheres of the radii $|p_a|$, with an orthogonal matrix $U$. For $d = y - p$ this gives $2 \langle p_a, d_a \rangle + |d_a|^2 = 0$ without an error. Let $\Delta_{ab} = \langle y_a, y_b \rangle - t^0_{ab}$. By (a) and (h) of Theorem \ref{thm:gseven},
+$$
+\sum_{a<b} \Delta_{ab}^2 \leq \delta^2 = 3.334 \cdot 10^{-5}
+$$
+for every $U$. We choose $U$ such that $y$ is aligned with $p$.
+
+\emph{The a priori bound.} For an aligned configuration the second term of $\pi(d)$ vanishes, so that $\pi(d) = \sum_i \langle p_i, d_i \rangle^2$. Statement (f) of Theorem \ref{thm:gseven} and \eqref{eq:procrustes} give
+$$
+\sigma^2 |d|^2 \leq \sum_{i<j} L_{ij}(d)^2 + 64 \, \pi(d) \leq 64 \sum_{i,j} \langle p_i, d_j \rangle^2 \leq 96 \sum_{i,j} \Delta_{ij}^2 = 192 \sum_{i<j} \Delta_{ij}^2 ,
+$$
+hence $|d|^2 \leq 0.0016$. Statement (f) alone does not give this bound. It concerns the terms of the first order, and the passage from $\Delta_{ij}$ to $L_{ij}(d)$ needs a bound for $d$. A configuration with the inner products of $p$ can be far from $p$: a mirror image of $p$ is an example. The alignment, with the reflections, and \eqref{eq:procrustes} exclude this.
+
+\emph{The refinement.} We have $L_{ij}(d) = \Delta_{ij} - \langle d_i, d_j \rangle$, $\sum_{i<j} \langle d_i, d_j \rangle^2 \leq \tfrac12 |d|^4$ and $\pi(d) = \tfrac14 \sum_i |d_i|^4 \leq \tfrac14 |d|^4$. With $|d|^2 \leq X_0$ and a number $\theta > 0$, statement (f) gives
+$$
+\Bigl( \sigma^2 - \bigl( \tfrac12 (1 + \theta^{-1}) + 16 \bigr) X_0 \Bigr) \, |d|^2 \leq (1 + \theta) \, \delta^2 .
+$$
+Two steps, with $\theta = \tfrac{1}{16}$ and $\theta = \tfrac{1}{256}$, give $|d|^2 \leq 8.5 \cdot 10^{-6}$ and then $|d|^2 \leq 8 \cdot 10^{-6}$.
+
+\subsection{The lower bound and the place of a minimizer}
+
+Let $y$ be aligned with $p$, with $|y_i| = |p_i|$ and $|d|^2 \leq 8 \cdot 10^{-6}$. Let $v_i = d_i - |p_i|^{-2} \langle p_i, d_i \rangle \, p_i$ be the tangential part of $d$, and let $V = |v|$, so that $V \leq |d| \leq 0.002829$. The condition of the gauge holds for $v$, hence $\pi(v) = 0$. The change of an inner product is $\Delta_{ij} = L_{ij}(v) + \eta_{ij}$ with a term $\eta_{ij}$ of the second order. We insert this into the polynomial below the energy and sort by the order in $v$. The terms of the first order are $\sum_i \langle F_i, v_i \rangle \geq - \gamma V$ with the vectors $F_i$ of (c). The terms of the second order are $Q(v) \geq \kappa V^2$ by (e), since $\pi(v) = 0$. The terms of the third order are $C(v) \geq - c_3 V^3$ by (g). All other terms are bounded for each pair by $|v_i|^2$ and $|v_j|^2$ and are summed with (d); one of them is nonnegative and is omitted. This gives
+$$
+\sum_{i<j} \bigl( a_{ij} \Delta_{ij} + b_{ij} \Delta_{ij}^2 + c_{ij} \Delta_{ij}^3 \bigr) \geq - \gamma V + (\kappa - 4 \nu) \, V^2 - c_3 V^3 - 254 \, V^4 .
+$$
+For $V \leq 0.002829$ we have $\kappa - c_3 V - 254 V^2 - 4\nu \geq 0.00127$: of $\kappa = 0.01904$ the cubic term takes $0.01574$ and the term of the fourth order $0.00203$. Statement (e) is applied to $v$ and not to $d$: the term $16384 \, \pi(d)$ is of the order $4096 \, |d|^4$, which the quadratic term does not absorb at this radius.
+
+\emph{The gap of the energy.} Let $z$ be a configuration of distinct points of the sphere, let $y_i = |p_i| z_i$, and let $\hat p_i = p_i / |p_i|$. With $m = |p_i| \, |p_j|$ we have $\langle z_i, z_j \rangle = \langle y_i, y_j \rangle / m$ and $f(t/m) = \sqrt m \, f(t + 1 - m)$. Identity \eqref{eq:minorant} at the point $t^0_{ij} + 1 - m$ gives
+$$
+f(\langle z_i, z_j \rangle) - f(\langle \hat p_i, \hat p_j \rangle) \geq \sqrt m \, \bigl( w^3 \Delta_{ij} + \tfrac32 w^5 \Delta_{ij}^2 + \tfrac52 w^7 \Delta_{ij}^3 \bigr), \qquad w = f(t^0_{ij} + 1 - m) .
+$$
+The three coefficients differ from $a_{ij}$, $b_{ij}$, $c_{ij}$ by multiples of $\nu$ and $\varepsilon$. No error is a constant, since the base of the comparison is the configuration $\hat p$ itself. If $y$ is aligned with $p$ and $|y - p|^2 \leq 8 \cdot 10^{-6}$, we obtain
+$$
+E(z) - E(\hat p) \geq \tfrac{1}{800} V^2 - 3 \cdot 10^{-14} \, V .
+$$
+A minimizer $z$ of the energy on $K$ satisfies $E(z) \leq E(\hat p)$, since $\hat p$ lies in $K$. Hence $V \leq 2.4 \cdot 10^{-11}$, and $|z_i - p_i| \leq 5 \cdot 10^{-11}$ for every $i$.
+
+\subsection{Uniqueness and the end of the proof}
+
+Let $Z$ and $Z'$ be configurations of the sphere with $|Z_i - p_i|, |Z'_i - p_i| \leq 5 \cdot 10^{-11}$ for all $i$ such that $(|p_i| Z_i)$ and $(|p_i| Z'_i)$ satisfy the condition of the gauge. Let $Z$ be critical in the sense of (A4), and let $E(Z') \leq E(Z)$. Then $Z' = Z$. For the proof let $e = Z' - Z$. We use \eqref{eq:minorant} with the base $Z$. There the coefficients are exact: $\alpha_{ij} = w^3$, $\beta_{ij} = \tfrac32 w^5$ and $\varsigma_{ij} = \tfrac52 w^7$ with $w = f(\langle Z_i, Z_j \rangle)$. The change of an inner product is $L^Z_{ij}(e) + \langle e_i, e_j \rangle$, with the linear form of the base $Z$. Since $Z$ is critical and $2 \langle Z_i, e_i \rangle + |e_i|^2 = 0$, the terms of the first order are exactly $\sum_{i<j} \alpha_{ij} \psi^Z_{ij}(e)$. The coefficients and the forms at $Z$ differ from those at $p$ by multiples of $5 \cdot 10^{-11}$, and we obtain
+$$
+0 \geq E(Z') - E(Z) \geq Q(e) - 3.7 \cdot 10^{-7} \, |e|^2 .
+$$
+The condition of the gauge holds for the scaled configurations and not for $e$; this and $\langle p_i, e_i \rangle = -\tfrac12 |e_i|^2 + \langle p_i - Z_i, e_i \rangle$ give $\pi(e) \leq 1.1 \cdot 10^{-20} \, |e|^2$. By (e), $\kappa |e|^2 \leq Q(e) + 16384 \, \pi(e)$. Hence $e = 0$.
+
+\emph{The end of the proof of Theorem \ref{thm:cell}.} Let $x$ be a minimizer of the energy on $K$, which exists by (A3). Its alignment yields a configuration $Z = (U x_i)_i$ of the sphere, with an orthogonal matrix $U$, that satisfies $|Z_i - p_i| \leq 5 \cdot 10^{-11}$ and the condition of the gauge. It lies in $K$ and has the energy $E(x)$, so that it is a minimizer of the energy on $K$. A configuration $z'$ of the sphere with $|z'_i - Z_i| \leq \tfrac{1}{50}$ for all $i$ satisfies $|z'_i - p_i|^2 \leq \tfrac{81}{100000}$ and therefore lies in $K$. So $Z$ is a local minimizer among all configurations, and it is critical by (A4). We set $X^* = Z$. Every coordinate of $p$ differs from that of $X^{\circ}$ by at most $5 \cdot 10^{-16}$, which gives (a). We have $E(X^*) \leq E(\tilde X) \leq \tilde E$ and $E(X^*) > E_-$ by Theorem \ref{thm:confine}, which gives (b). If $x' \in K$ and $E(x') = E(X^*)$, then $x'$ is a minimizer of the energy on $K$, the same steps yield a configuration $Z' = (U' x'_i)_i$, and $Z' = Z$ by the uniqueness. So $x'$ arises from $X^*$ by an orthogonal map. This gives (c). \qed
+
+\section{The proof in Lean}\label{sec:lean}
+
+The proof of Theorem \ref{thm:thomson13} in Lean has three parts. The library of checkers contains the checkers and their theorems of soundness (\file{LeanCode/CAP/}, \file{LeanCode/N11/ParallelResearch1/Circ/}, \file{LeanCode/N13/Enum/}, \file{LeanCode/N13/Cell/}, \file{LeanCode/N13/Local/}). The generated modules contain the data of the certificates and end with Theorems \ref{thm:route}, \ref{thm:confine} and \ref{thm:gseven} (\file{Certificates/}); there are $3100$ of them, with $56063$ evaluations of the kernel. The $13$ files of the analytic part (\file{LeanCode/N13/Analytic/}), with $4343$ lines, prove \lean{N13.cellThomson13\_of} and \lean{N13.thomson13\_of}.
+
+The theorem \lean{N13.cellThomson13\_of} has six hypotheses: the structure of Theorem \ref{thm:gseven} with bounds for its constants, statement (h), the first part of Theorem \ref{thm:confine}, the bounds for the numbers $\tau_{ab}$ of Section \ref{sec:analytic}, a configuration of $K$ with energy at most $\tilde E$, and the distance $5 \cdot 10^{-16}$ between $p$ and $X^{\circ}$. The module \file{Certificates/Theorem/N13T.lean} applies it to the theorems of the generated modules and so proves Theorem \ref{thm:cell} (\lean{N13T.cellThomson13}). It proves the bounds for the constants and the $39$ comparisons of coordinates by $52$ evaluations of the kernel on the data of the generated modules; the largest difference between a coordinate of $p$ and of $X^{\circ}$ is $4.75 \cdot 10^{-16}$. The module \file{Certificates/Theorem/T17A.lean} applies \lean{N13.thomson13\_of} to \lean{N13R.route} and \lean{N13T.cellThomson13}. It tests that \lean{N13.T17A.thomson13} depends on the axioms \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound} only. No step uses \lean{native\_decide} or \lean{sorry}. Finally \file{Showcase_WithProofs.lean} passes to points of the Euclidean space and to linear isometries, and it adds the converse of the case of equality, which is (A1).
+
+\begin{thebibliography}{9}
+\bibitem{T11} \emph{The Thomson problem for eleven points: the arguments of the proof}, note in the repository \url{https://github.com/lukasliehr/Thomson-11-Points}, November 2026.
+\end{thebibliography}
+
+\end{document}

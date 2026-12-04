@@ -1,0 +1,21 @@
+{
+  "challenge_module": "Showcase",
+  "solution_module": "Showcase_WithProofs",
+  "theorem_names": [
+    "Thomson13.thomson_13_points"
+  ],
+  "definition_names": [
+    "Thomson13.Point",
+    "Thomson13.IsConfiguration",
+    "Thomson13.E",
+    "Thomson13.Congruent",
+    "Thomson13.IsUniqueMinimizer",
+    "Thomson13.X₀"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
