@@ -3,17 +3,21 @@
 This repository contains a Lean 4 formalization of the solution of the Thomson problem for
 $N=13$ points on the sphere $S^2$. The main theorem says that the Coulomb energy has a minimizer,
 that the minimizer is unique up to orthogonal transformations and relabelling of the points, that
-its symmetry group is $C_{2v}$, and where it lies: its coordinates are given up to $10^{-10}$.
+its symmetry group is $C_{2v}$, that its convex hull is a polyhedron with 33 edges and 22
+triangular faces, and where it lies: its coordinates are given up to $10^{-10}$.
 
-The group $C_{2v}$ consists of four orthogonal transformations: the identity, the reflections in
-two perpendicular planes, and the rotation by $\pi$ about the line in which the planes meet. These
-four map the minimizer onto itself, and by the theorem no other orthogonal transformation does.
-One point of the minimizer lies on the axis of the rotation, eight points lie in the two planes,
-four in each, and the other four are the corners of a rectangle. The coordinates determine the
-shape further: the points are the vertices of a convex polyhedron with 22 triangular faces and 33
-edges, in which the vertex on the axis has four neighbours, ten vertices have five and two have
-six. The edges join the pairs of points whose angular distance lies between 52° and 73°; every
-other pair is more than 95° apart. The polyhedron is not part of the Lean statement.
+Two parts of the theorem describe the shape of the minimizer. The first is its symmetry group
+$C_{2v}$, which consists of four orthogonal transformations: the identity, the reflections in two
+perpendicular planes, and the rotation by $\pi$ about the line in which the planes meet. These
+four map the minimizer onto itself, and no other orthogonal transformation does. One point of the
+minimizer lies on the axis of the rotation, eight points lie in the two planes, four in each, and
+the other four are the corners of a rectangle. The second part is the polyhedron: the points are
+the vertices of a convex polyhedron with 33 edges and 22 faces, all of which are triangles, and
+the theorem lists the edges and the faces. The vertex on the axis has four neighbours, ten
+vertices have five and two have six. The Lean code proves one more statement, which is not part
+of the main theorem: the edges join the pairs of points whose inner product lies between $0.305$
+and $0.612$, an angular distance of 52° to 73°, and every other pair has an inner product of at
+most $-0.104$ and is more than 95° apart.
 
 ![The minimizer for 13 points on the unit sphere, rotating about its axis of symmetry.](Visualization/thomson-13-minimizer.svg)
 
@@ -59,13 +63,31 @@ such that the following holds:
    $\lbrace x_1,\ldots,x_{13}\rbrace$ onto itself, and the only orthogonal transformations of
    $\mathbb{R}^3$ with this property are the identity, these two reflections and their
    composition, the rotation $(a,b,c)\mapsto(-a,-b,c)$.
-3. If $x_{i,k}$ denotes the $k$-th coordinate of the point $x_i$, then
+3. The convex hull of $X$ is a polyhedron with 13 vertices, 33 edges and 22 triangular faces. Its
+   faces are the triangles with the corners $x_i,x_j,x_k$ for the 22 triples $(i,j,k)$ below, and
+   its edges are the 33 sides of these triangles. Precisely: if a plane has all points of $X$ on
+   one side and contains at least one of them, then the points of $X$ in the plane are a single
+   point, or the two end points of an edge, or the three corners of a face; and every point, every
+   edge and every face arises from such a plane.
+4. If $x_{i,k}$ denotes the $k$-th coordinate of the point $x_i$, then
    $|x_{i,k}-x^0_{i,k}|\le 10^{-10}$ for all $i=1,\ldots,13$ and $k=1,2,3$.
-4. The minimal energy satisfies $58.853230512\lt E(X)\le 58.853230612$.
+5. The minimal energy satisfies $58.853230512\lt E(X)\le 58.853230612$.
+
+The 22 triples of the faces are
+
+```math
+\begin{gathered}
+(1,2,8),\ (1,2,9),\ (1,3,8),\ (1,3,9),\ (2,8,10),\ (2,9,12),\\
+(2,10,12),\ (3,8,11),\ (3,9,13),\ (3,11,13),\ (4,5,6),\ (4,5,7),\\
+(4,6,10),\ (4,7,12),\ (4,10,12),\ (5,6,11),\ (5,7,13),\ (5,11,13),\\
+(6,8,10),\ (6,8,11),\ (7,9,12),\ (7,9,13).
+\end{gathered}
+```
 
 By the first property every minimizer arises from $X$ by an orthogonal transformation $U$ and a
-relabelling, so that its symmetry group consists of the four transformations $USU^{-1}$, where $S$
-runs through the symmetry group of $X$.
+relabelling. So its symmetry group consists of the four transformations $USU^{-1}$, where $S$ runs
+through the symmetry group of $X$, and its convex hull is a polyhedron with the same edges and
+faces after the relabelling.
 
 `thomson_13_points` is the Lean formulation of this theorem. The following declaration is from
 [Showcase.lean](Showcase.lean), which contains all definitions that the statement uses and imports
@@ -76,19 +98,31 @@ theorem thomson_13_points :
     ∃ X : Fin 13 → Point,
       IsUniqueMinimizer X ∧
       HasSymmetryGroupC2v X ∧
+      IsPolyhedron X ∧
       (∀ i k, |X i k - X₀ i k| ≤ 1 / 10 ^ 10) ∧
       58.853230512 < E X ∧ E X ≤ 58.853230612
 ```
 
-The second property is the following definition of the same file, in which `mirrorX` and `mirrorY`
-are the two reflections and `IsSymmetry f Z` says that `f` maps the set of the points of `Z` onto
-itself.
+The second and the third property are the following definitions of the same file. In the first
+one `mirrorX` and `mirrorY` are the two reflections, and `IsSymmetry f Z` says that `f` maps the set
+of the points of `Z` onto itself. In the others `edges` and `triangles` are the lists of the 33
+pairs and of the 22 triples, and `inner ℝ u p` is the inner product. Lean numbers the points from
+0 to 12.
 
 ```lean
 def HasSymmetryGroupC2v (Z : Fin 13 → Point) : Prop :=
   IsSymmetry mirrorX Z ∧ IsSymmetry mirrorY Z ∧
     ∀ U : Point ≃ₗᵢ[ℝ] Point, IsSymmetry U Z →
       ⇑U = id ∨ ⇑U = mirrorX ∨ ⇑U = mirrorY ∨ ⇑U = mirrorX ∘ mirrorY
+
+def IsFace (Z : Fin 13 → Point) (S : Set (Fin 13)) : Prop :=
+  S.Nonempty ∧ ∃ (u : Point) (c : ℝ), u ≠ 0 ∧
+    ∀ i, inner ℝ u (Z i) ≤ c ∧ (inner ℝ u (Z i) = c ↔ i ∈ S)
+
+def IsPolyhedron (Z : Fin 13 → Point) : Prop :=
+  ∀ S : Set (Fin 13), IsFace Z S ↔
+    (∃ i, S = {i}) ∨ (∃ i j, (i, j) ∈ edges ∧ S = {i, j}) ∨
+      (∃ i j k, (i, j, k) ∈ triangles ∧ S = {i, j, k})
 ```
 
 <table><tr><td>
@@ -128,6 +162,12 @@ def HasSymmetryGroupC2v (Z : Fin 13 → Point) : Prop :=
   two reflections map the minimizer to itself because the minimizer is unique
   (`N13.cellThomson13Sym_of`, `N13.thomson13Sym_of`), and no further orthogonal transformation
   does (`N13.Analytic.sym_exact`).
+- [LeanCode/N13/Polyhedron.lean](LeanCode/N13/Polyhedron.lean) and
+  [LeanCode/N13/Analytic/Polyhedron.lean](LeanCode/N13/Analytic/Polyhedron.lean): the polyhedron.
+  `N13.Analytic.polyhedron_of_close` proves the statement on the faces for every configuration
+  whose coordinates differ from those of the table by at most $10^{-10}$, and
+  `N13.Analytic.edgeAngles_of_close` proves the bounds for the inner products. Both rest on facts
+  about the table that the kernel decides in integers, and on no certificate.
 - [comparator.json](comparator.json): Comparator configuration for the theorem and its
   definitions in the two showcase files.
 
@@ -164,6 +204,6 @@ this setting. `LEAN_NUM_THREADS` is the number of modules compiled at a time. Th
 how many these can be: 276 modules, the certificates of the degree 10 and the certificates of the
 degree 8 for all thirteen points, need between 10 and 16 GB each, every other module of the
 certificates needs at most 7 GB, and the last module, `Showcase_WithProofs`, needs 10 GB. A
-complete build on Linux compiles 3,225 modules of this repository on top of Mathlib in 22 hours
+complete build on Linux compiles 3,227 modules of this repository on top of Mathlib in 22 hours
 of CPU time, which were 2.3 hours with 2 to 30 modules at a time on a server that ran other jobs.
 The unpacked modules need 14.7 GB of disk space and the `.lake` directory about 17 GB.

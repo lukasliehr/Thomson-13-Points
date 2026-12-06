@@ -14,6 +14,10 @@
     "Thomson13.mirrorY",
     "Thomson13.IsSymmetry",
     "Thomson13.HasSymmetryGroupC2v",
+    "Thomson13.edges",
+    "Thomson13.triangles",
+    "Thomson13.IsFace",
+    "Thomson13.IsPolyhedron",
     "Thomson13.X₀"
   ],
   "permitted_axioms": [

@@ -6,8 +6,8 @@ import Mathlib
 The Thomson problem asks for the configurations of `N` points on the unit sphere of `ℝ³` that
 minimize the Coulomb energy, the sum of the reciprocal distances over all pairs of points.
 This file states its solution for `N = 13`: a minimizer exists, it is unique up to orthogonal
-transformations and relabelling of the points, its symmetry group is `C₂ᵥ`, and its coordinates are
-given up to `10⁻¹⁰`.
+transformations and relabelling of the points, its symmetry group is `C₂ᵥ`, its convex hull is a
+polyhedron with 33 edges and 22 triangular faces, and its coordinates are given up to `10⁻¹⁰`.
 
 All definitions needed to read the statement are included here, and Mathlib is the only import.
 The same statement, with its proof, appears in `Showcase_WithProofs.lean`.
@@ -70,6 +70,36 @@ def HasSymmetryGroupC2v (Z : Fin 13 → Point) : Prop :=
     ∀ U : Point ≃ₗᵢ[ℝ] Point, IsSymmetry U Z →
       ⇑U = id ∨ ⇑U = mirrorX ∨ ⇑U = mirrorY ∨ ⇑U = mirrorX ∘ mirrorY
 
+/-! ## The polyhedron -/
+
+/-- The 33 edges of the polyhedron, as pairs of labels. -/
+def edges : List (Fin 13 × Fin 13) :=
+  [(0, 1), (0, 2), (0, 7), (0, 8), (1, 7), (1, 8), (1, 9), (1, 11), (2, 7), (2, 8), (2, 10),
+   (2, 12), (3, 4), (3, 5), (3, 6), (3, 9), (3, 11), (4, 5), (4, 6), (4, 10), (4, 12), (5, 7),
+   (5, 9), (5, 10), (6, 8), (6, 11), (6, 12), (7, 9), (7, 10), (8, 11), (8, 12), (9, 11), (10, 12)]
+
+/-- The 22 triangular faces of the polyhedron, as triples of labels. -/
+def triangles : List (Fin 13 × Fin 13 × Fin 13) :=
+  [(0, 1, 7), (0, 1, 8), (0, 2, 7), (0, 2, 8), (1, 7, 9), (1, 8, 11), (1, 9, 11), (2, 7, 10),
+   (2, 8, 12), (2, 10, 12), (3, 4, 5), (3, 4, 6), (3, 5, 9), (3, 6, 11), (3, 9, 11), (4, 5, 10),
+   (4, 6, 12), (4, 10, 12), (5, 7, 9), (5, 7, 10), (6, 8, 11), (6, 8, 12)]
+
+/-- The points of `Z` with a label in `S` form a face of the convex hull of `Z`: there is a plane
+`⟨u, p⟩ = c` with all points of `Z` on one side, `⟨u, Z i⟩ ≤ c`, that contains the points with a
+label in `S` and no other point of `Z`, and `S` is not empty. Here `inner ℝ u p` is the inner
+product `⟨u, p⟩` of `ℝ³`. -/
+def IsFace (Z : Fin 13 → Point) (S : Set (Fin 13)) : Prop :=
+  S.Nonempty ∧ ∃ (u : Point) (c : ℝ), u ≠ 0 ∧
+    ∀ i, inner ℝ u (Z i) ≤ c ∧ (inner ℝ u (Z i) = c ↔ i ∈ S)
+
+/-- The convex hull of `Z` is a polyhedron with the 13 vertices `Z 0, …, Z 12`, the 33 edges of the
+list `edges` and the 22 triangular faces of the list `triangles`: the faces of `Z` are its single
+points, the pairs of `edges` and the triples of `triangles`, and no other sets. -/
+def IsPolyhedron (Z : Fin 13 → Point) : Prop :=
+  ∀ S : Set (Fin 13), IsFace Z S ↔
+    (∃ i, S = {i}) ∨ (∃ i j, (i, j) ∈ edges ∧ S = {i, j}) ∨
+      (∃ i j k, (i, j, k) ∈ triangles ∧ S = {i, j, k})
+
 /-! ## The coordinates of the minimizer -/
 
 /-- Thirteen points with explicit decimal coordinates, which approximate the minimizer. The
@@ -102,6 +132,10 @@ properties.
 * The symmetry group of `X` is `C₂ᵥ`: the reflections in the planes `x = 0` and `y = 0` map the set
   of the points of `X` onto itself, and the only orthogonal transformations with this property are
   the identity, these two reflections and their composition.
+* The convex hull of `X` is a polyhedron with 13 vertices, 33 edges and 22 triangular faces: a
+  plane that has all points of `X` on one side and contains a point of `X` contains exactly one
+  point of `X`, or the two points of one of the 33 edges, or the three points of one of the 22
+  triangles, and each of these sets occurs.
 * Every coordinate `X i k` of `X` agrees with the entry `X₀ i k` of the table up to `10⁻¹⁰`.
   Here `i` runs through the labels `0, …, 12` of the points and `k` through the coordinates
   `0, 1, 2`.
@@ -113,6 +147,7 @@ theorem thomson_13_points :
     ∃ X : Fin 13 → Point,
       IsUniqueMinimizer X ∧
       HasSymmetryGroupC2v X ∧
+      IsPolyhedron X ∧
       (∀ i k, |X i k - X₀ i k| ≤ 1 / 10 ^ 10) ∧
       58.853230512 < E X ∧ E X ≤ 58.853230612 := by
   sorry

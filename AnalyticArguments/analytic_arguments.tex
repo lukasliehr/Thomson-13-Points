@@ -68,7 +68,7 @@ $12$ & $0.580142644525496$ & $0.807802891283757$ & $-0.104350375354223$ \\
 \caption{The configuration $X^{\circ}$.}\label{tab:xcirc}
 \end{table}
 
-Let $R_1$ and $R_2$ denote the reflections $(x_1, x_2, x_3) \mapsto (-x_1, x_2, x_3)$ and $(x_1, x_2, x_3) \mapsto (x_1, -x_2, x_3)$ of $\R^3$. A \emph{symmetry} of a configuration is an orthogonal map of $\R^3$ that maps the set of its points onto itself. The symmetries of a configuration form a group, its \emph{symmetry group}.
+Let $R_1$ and $R_2$ denote the reflections $(x_1, x_2, x_3) \mapsto (-x_1, x_2, x_3)$ and $(x_1, x_2, x_3) \mapsto (x_1, -x_2, x_3)$ of $\R^3$. A \emph{symmetry} of a configuration is an orthogonal map of $\R^3$ that maps the set of its points onto itself. The symmetries of a configuration form a group, its \emph{symmetry group}. A \emph{face} of a configuration $x$ is a set $S \neq \emptyset$ of labels for which there are a vector $u \neq 0$ and a number $c$ such that $\langle u, x_i \rangle \leq c$ for all $i$ and $\langle u, x_i \rangle = c$ exactly for $i \in S$: the plane $\langle u, y \rangle = c$ has all points of $x$ on one side and contains those with a label in $S$. The points with the labels of a face are the points of $x$ in a proper face of the convex hull of $x$, the intersection of the convex hull with a supporting plane.
 
 \begin{theorem}[The Thomson problem for $13$ points]\label{thm:thomson13}
 There is a configuration $X^* = (X^*_0, \dots, X^*_{12})$ of distinct points of the unit sphere of $\R^3$ with the following properties.
@@ -77,6 +77,14 @@ There is a configuration $X^* = (X^*_0, \dots, X^*_{12})$ of distinct points of 
     \item[(b)] $58.853230512 < E(X^*) \leq 58.853230612$.
     \item[(c)] Let $x_0, \dots, x_{12}$ be distinct points of the unit sphere of $\R^3$. Then $E(x) \geq E(X^*)$, and equality holds if and only if there are an orthogonal matrix $U$ and a permutation $\sigma$ of $\{0, \dots, 12\}$ such that $x_i = U X^*_{\sigma(i)}$ for all $i$.
     \item[(d)] The reflections $R_1$ and $R_2$ are symmetries of $X^*$, and every symmetry of $X^*$ is one of the four maps $1$, $R_1$, $R_2$ and $R_1 R_2$.
+    \item[(e)] The faces of $X^*$ are the thirteen sets $\{i\}$, the $33$ sets $\{i, j\}$ of the pairs $(i,j)$ of the set $\cP$ of Section \ref{sec:halves}, and the $22$ sets $\{i, j, k\}$ of the triples
+    \begin{equation}\label{eq:tri}
+    \begin{gathered}
+    (0,1,7),\ (0,1,8),\ (0,2,7),\ (0,2,8),\ (1,7,9),\ (1,8,11),\ (1,9,11),\ (2,7,10),\\
+    (2,8,12),\ (2,10,12),\ (3,4,5),\ (3,4,6),\ (3,5,9),\ (3,6,11),\ (3,9,11),\ (4,5,10),\\
+    (4,6,12),\ (4,10,12),\ (5,7,9),\ (5,7,10),\ (6,8,11),\ (6,8,12).
+    \end{gathered}
+    \end{equation}
 \end{enumerate}
 \end{theorem}
 
@@ -88,9 +96,11 @@ $$
 $$
 of $\{0, \dots, 12\}$: the table satisfies $X^{\circ}_{\sigma_m(i)} = R_m X^{\circ}_i$ for all $i$ and $m = 1, 2$, and so does the minimizer $X^*$ (Theorem \ref{thm:mirror}). The point $0$ lies on the axis of the rotation, the points $1$ to $4$ lie in the plane of $R_1$ and the points $5$ to $8$ in the plane of $R_2$, and the points $9$ to $12$ are the corners of a rectangle.
 
-{\sloppy In Lean the theorem is \lean{Thomson13.thomson\_13\_points}. The file \file{Showcase.lean} states it with Mathlib alone: the Euclidean space $\R^3$ with its norm, finite sums, linear isometries and permutations. The file \file{Showcase_WithProofs.lean} contains the same statement with its proof. The library states (a) to (c) with coordinates, as the proposition \lean{N13.Thomson13} of the file \file{LeanCode/N13/Thomson.lean}, and the proposition \lean{N13.Thomson13Sym} of the file \file{LeanCode/N13/Symmetry.lean} adds the property $X^*_{\sigma_m(i)} = R_m X^*_i$ of the minimizer. The theorems \lean{N13.T17A.thomson13} and \lean{N13.T17S.thomson13Sym} are proofs of these propositions. From the second one and from the theorem \lean{N13.Analytic.sym\_exact\_E}, which is the last part of (d), \mbox{\file{Showcase_WithProofs.lean}} passes to the form of \file{Showcase.lean}. These theorems depend on the three standard axioms \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound} only.\par}
+By (e) the convex hull of $X^*$ is a polyhedron whose vertices are the thirteen points, with $33$ edges and $22$ faces, all of which are triangles. The edges are the sides of the triangles; the point $0$ lies on four of them, the points $7$ and $8$ on six, and the other ten points on five. A minimizer $x_i = U X^*_{\sigma(i)}$ has the faces $\sigma^{-1}(S)$ for the faces $S$ of $X^*$.
 
-\emph{The structure of the proof.} The proof has two halves, which meet in one set of configurations, the \emph{cell} $K$ of Section \ref{sec:halves}. The first half is a theorem about $K$: the energy has a minimizer on $K$, it is unique up to orthogonal maps, and it lies near $X^{\circ}$ (Theorem \ref{thm:cell}). The second half is the statement that every configuration of low energy lies in $K$ after a relabelling of its points (Theorem \ref{thm:route}). Section \ref{sec:halves} states the two theorems and derives (a) to (c) of Theorem \ref{thm:thomson13} from them. Both halves have a computational part. It consists of seven statements, (G1) to (G7), each of which is established by certificates: finite data, on which the kernel of Lean evaluates a checker whose soundness is a theorem of Lean. Section \ref{sec:comp} contains the statements (G1) to (G6), the proof of Theorem \ref{thm:route}, and the theorem about the configurations of $K$ that follows from them (Theorem \ref{thm:confine}). Section \ref{sec:local} contains statement (G7), on a neighbourhood of the minimizer (Theorem \ref{thm:gseven}). Section \ref{sec:analytic} contains the analytic arguments that lead from Theorems \ref{thm:confine} and \ref{thm:gseven} to Theorem \ref{thm:cell}. Section \ref{sec:symmetry} proves (d): the two reflections are symmetries of the minimizer because the minimizer is unique, and a short argument with the coordinates excludes every further symmetry. Section \ref{sec:lean} lists the parts of the proof in Lean. The proof follows the one for eleven points \cite{T11}; the differences are named where they occur.
+{\sloppy In Lean the theorem is \lean{Thomson13.thomson\_13\_points}. The file \file{Showcase.lean} states it with Mathlib alone: the Euclidean space $\R^3$ with its norm, finite sums, linear isometries and permutations. The file \file{Showcase_WithProofs.lean} contains the same statement with its proof. The library states (a) to (c) with coordinates, as the proposition \lean{N13.Thomson13} of the file \file{LeanCode/N13/Thomson.lean}, and the proposition \lean{N13.Thomson13Sym} of the file \file{LeanCode/N13/Symmetry.lean} adds the property $X^*_{\sigma_m(i)} = R_m X^*_i$ of the minimizer. The theorems \lean{N13.T17A.thomson13} and \lean{N13.T17S.thomson13Sym} are proofs of these propositions. From the second one, from the theorem \lean{N13.Analytic.sym\_exact\_E}, which is the last part of (d), and from the theorem \lean{N13.Analytic.polyhedron\_of\_close}, which is (e), \mbox{\file{Showcase_WithProofs.lean}} passes to the form of \file{Showcase.lean}. These theorems depend on the three standard axioms \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound} only.\par}
+
+\emph{The structure of the proof.} The proof has two halves, which meet in one set of configurations, the \emph{cell} $K$ of Section \ref{sec:halves}. The first half is a theorem about $K$: the energy has a minimizer on $K$, it is unique up to orthogonal maps, and it lies near $X^{\circ}$ (Theorem \ref{thm:cell}). The second half is the statement that every configuration of low energy lies in $K$ after a relabelling of its points (Theorem \ref{thm:route}). Section \ref{sec:halves} states the two theorems and derives (a) to (c) of Theorem \ref{thm:thomson13} from them. Both halves have a computational part. It consists of seven statements, (G1) to (G7), each of which is established by certificates: finite data, on which the kernel of Lean evaluates a checker whose soundness is a theorem of Lean. Section \ref{sec:comp} contains the statements (G1) to (G6), the proof of Theorem \ref{thm:route}, and the theorem about the configurations of $K$ that follows from them (Theorem \ref{thm:confine}). Section \ref{sec:local} contains statement (G7), on a neighbourhood of the minimizer (Theorem \ref{thm:gseven}). Section \ref{sec:analytic} contains the analytic arguments that lead from Theorems \ref{thm:confine} and \ref{thm:gseven} to Theorem \ref{thm:cell}. Section \ref{sec:symmetry} proves (d): the two reflections are symmetries of the minimizer because the minimizer is unique, and a short argument with the coordinates excludes every further symmetry. Section \ref{sec:polyhedron} proves (e), which holds for every configuration within $10^{-10}$ of the table $X^{\circ}$. Section \ref{sec:lean} lists the parts of the proof in Lean. The proof follows the one for eleven points \cite{T11}; the differences are named where they occur.
 
 \section{The cell and the two halves of the proof}\label{sec:halves}
 
@@ -101,7 +111,7 @@ For a configuration $x$ of points of $\Sph^2$ let $t_{ij} = \langle x_i, x_j \ra
 (4,5),\ (4,6),\ (4,10),\ (4,12),\ (5,7),\ (5,9),\ (5,10),\ (6,8),\\
 (6,11),\ (6,12),\ (7,9),\ (7,10),\ (8,11),\ (8,12),\ (9,11),\ (10,12).
 \end{gather*}
-The inner products of the points of $X^{\circ}$ are at least $0.306$ for the pairs of $\cP$ and at most $-0.104$ for the other $45$ pairs. The pairs of $\cP$ are the edges of a triangulation of the sphere, in which the point $0$ has four neighbours, the points $7$ and $8$ have six, and the other ten points have five.
+The inner products of the points of $X^{\circ}$ are at least $0.306$ for the pairs of $\cP$ and at most $-0.104$ for the other $45$ pairs. The pairs of $\cP$ are the sides of the $22$ triangles of \eqref{eq:tri}, the edges of the polyhedron of Theorem \ref{thm:thomson13}: the point $0$ has four neighbours, the points $7$ and $8$ have six, and the other ten points have five.
 
 The \emph{cell} $K$ consists of the configurations $x$ of thirteen points of $\Sph^2$ with
 $$
@@ -299,7 +309,7 @@ Theorems \ref{thm:confine} and \ref{thm:gseven} contain what the proof of Theore
 
 \subsection{The analytic statements}
 
-Table \ref{tab:an} lists the analytic statements in the order of the proof, with the theorems of Lean that contain them (namespace \lean{N13.Analytic}, folder \file{LeanCode/N13/Analytic/}). The statements (A14) and (A15) are those of Section \ref{sec:symmetry}. We use the notation of Section \ref{sec:local}: $f(t) = (2-2t)^{-1/2}$, the reference configuration $p$ with $t^0_{ij} = \langle p_i, p_j \rangle$, the coefficients $a_{ij}, b_{ij}, c_{ij}$, the forms $L_{ij}$, $\psi_{ij}$, $Q$, $C$ and $\pi$, and the constants $\kappa = \tfrac{39}{2048}$, $\sigma^2 = \tfrac{1085}{256}$ and $c_3 = \tfrac{89}{16}$ of Theorem \ref{thm:gseven}. Let $\nu$, $\varepsilon$ and $\gamma$ denote the bounds of (a), (b) and (c) of that theorem; the proof uses $\nu, \gamma \leq 10^{-17}$ and $\varepsilon \leq 10^{-18}$.
+Table \ref{tab:an} lists the analytic statements in the order of the proof, with the theorems of Lean that contain them (namespace \lean{N13.Analytic}, folder \file{LeanCode/N13/Analytic/}). The statements (A14) and (A15) are those of Section \ref{sec:symmetry}, and (A16) and (A17) those of Section \ref{sec:polyhedron}. We use the notation of Section \ref{sec:local}: $f(t) = (2-2t)^{-1/2}$, the reference configuration $p$ with $t^0_{ij} = \langle p_i, p_j \rangle$, the coefficients $a_{ij}, b_{ij}, c_{ij}$, the forms $L_{ij}$, $\psi_{ij}$, $Q$, $C$ and $\pi$, and the constants $\kappa = \tfrac{39}{2048}$, $\sigma^2 = \tfrac{1085}{256}$ and $c_3 = \tfrac{89}{16}$ of Theorem \ref{thm:gseven}. Let $\nu$, $\varepsilon$ and $\gamma$ denote the bounds of (a), (b) and (c) of that theorem; the proof uses $\nu, \gamma \leq 10^{-17}$ and $\varepsilon \leq 10^{-18}$.
 
 \begin{table}[ht]
 \centering
@@ -323,10 +333,12 @@ Table \ref{tab:an} lists the analytic statements in the order of the proof, with
 (A13) & the step of Section \ref{sec:halves} & \lean{thomson13\_of} \newline (Theorem \ref{thm:thomson13} (a)--(c)) & proved \\
 (A14) & the two reflections map the minimizer to itself, by (A10) & \lean{mirror\_of\_unique}, \newline \lean{cellThomson13Sym\_of}, \newline \lean{thomson13Sym\_of} \newline (Theorem \ref{thm:mirror}) & proved \\
 (A15) & the minimizer has no further symmetry & \lean{sym\_exact}, \newline \lean{sym\_exact\_E} \newline (Theorem \ref{thm:group}) & proved \\
+(A16) & the faces of a configuration near $X^{\circ}$ are its points, $33$ edges and $22$ triangles & \lean{polyhedron\_of\_close} \newline (Theorem \ref{thm:poly}) & proved \\
+(A17) & the inner products of the pairs of points of such a configuration & \lean{edgeAngles\_of\_close} \newline (Theorem \ref{thm:poly}) & proved \\
 \bottomrule
 \end{tabular}
 \medskip
-\caption{The analytic statements of the proof of Theorems \ref{thm:cell}, \ref{thm:thomson13}, \ref{thm:mirror} and \ref{thm:group} and their state.}\label{tab:an}
+\caption{The analytic statements of the proof of Theorems \ref{thm:cell}, \ref{thm:thomson13}, \ref{thm:mirror}, \ref{thm:group} and \ref{thm:poly} and their state.}\label{tab:an}
 \end{table}
 
 \subsection{Existence, a neighbourhood of the reference configuration, criticality}
@@ -443,13 +455,55 @@ Let $x$ be a configuration of thirteen distinct points of $\R^3$ with $|x_{i,k} 
 
 In Lean, Theorem \ref{thm:group} is \lean{N13.Analytic.sym\_exact} for a matrix that preserves the inner product of $\R^3$, and \lean{sym\_exact\_E} for a linear isometry of the Euclidean space (file \file{LeanCode/N13/Analytic/Group.lean}). The definition \lean{Thomson13.HasSymmetryGroupC2v} of \file{Showcase.lean} is (d).
 
+\section{The polyhedron}\label{sec:polyhedron}
+
+This section contains the proof of (e) of Theorem \ref{thm:thomson13}. It uses (a) and nothing else: the statement holds for every configuration near the table $X^{\circ}$, and its proof needs no certificate. Let $\mathcal{T}$ denote the set of the $22$ triples of \eqref{eq:tri}.
+
+\begin{theorem}\label{thm:poly}
+Let $x$ be a configuration of thirteen points of $\R^3$ with $|x_{i,k} - X^{\circ}_{i,k}| \leq 10^{-10}$ for all $i$ and $k$. Then the faces of $x$ are the thirteen sets $\{i\}$, the $33$ sets $\{i, j\}$ with $(i,j) \in \cP$ and the $22$ sets $\{i, j, k\}$ with $(i,j,k) \in \mathcal{T}$. Moreover $0.305 \leq \langle x_i, x_j \rangle \leq 0.612$ for $(i,j) \in \cP$, and $\langle x_i, x_j \rangle \leq -0.104$ for the other pairs $i < j$.
+\end{theorem}
+
+In Lean the two statements are the propositions \lean{N13.Polyhedron} and \lean{N13.EdgeAngles} of the file \file{LeanCode/N13/Polyhedron.lean}, with the proofs \lean{polyhedron\_of\_close} and \lean{edgeAngles\_of\_close} of the file \file{LeanCode/N13/Analytic/Polyhedron.lean}. For points of the unit sphere the bounds for the inner products say that the two points of an edge have an angular distance between $52^{\circ}$ and $73^{\circ}$, and that the points of every other pair are more than $95^{\circ}$ apart. The list of the edges in Lean is the list of the pairs of the pattern (\lean{polyEdges\_eq}); every edge is a side of exactly two of the triangles (\lean{edge\_two\_triangles}).
+
+\emph{Orientations.} For four labels let
+$$
+[i,j,k,l] = \det \bigl( x_j - x_i, \ x_k - x_i, \ x_l - x_i \bigr) = \bigl\langle (x_j - x_i) \times (x_k - x_i), \ x_l - x_i \bigr\rangle ,
+$$
+six times the oriented volume of the tetrahedron with these corners. Its sign is the side of the point $x_l$ with respect to the plane through $x_i$, $x_j$ and $x_k$. For the table $X^{\circ}$ the number $[i,j,k,l]$ is an integer in units of $10^{-45}$, which the kernel computes. For $x$ it differs from the number of the table by at most $10^{-7}$: the determinant is linear in each of its three vectors, their coordinates are at most $3$ in absolute value, and they differ from those of the table by at most $2 \cdot 10^{-10}$. Every determinant whose sign the proof uses is at least $\tfrac{1}{10}$ in absolute value for the table, so that it has the same sign for $x$. For a triangle of $\mathcal{T}$ and a further point the least absolute value is $0.2555$.
+
+\emph{The triangles are faces.} For each triple $(i,j,k) \in \mathcal{T}$ the ten numbers $[i,j,k,l]$, $l \notin \{i,j,k\}$, have the same sign $\epsilon$; the kernel checks this for the table. Let $u = -\epsilon \, (x_j - x_i) \times (x_k - x_i)$ and $c = \langle u, x_i \rangle$. Then $\langle u, x_l \rangle - c = -\epsilon \, [i,j,k,l]$, which is $0$ for $l \in \{i,j,k\}$ and negative for every other $l$. So $\{i,j,k\}$ is a face.
+
+\emph{Edges and vertices are faces.} Let $S$ and $T$ be faces, with the vectors $u$, $v$ and the numbers $c$, $d$, and let $S \cap T \neq \emptyset$. Then $S \cap T$ is a face: we have $\langle u + v, x_l \rangle \leq c + d$ for all $l$, with equality exactly for $l \in S \cap T$, and if $u + v = 0$, then equality holds for all $l$, so that $S \cap T = S$. Every pair of $\cP$ is the intersection of two triples of $\mathcal{T}$, and so is every single label; these are two checks of the kernel.
+
+\emph{There are no other faces.} Let $S$ be a face with the vector $u \neq 0$ and the number $c$, and let $a_l = \langle u, x_l \rangle - c$. Then $a_l \leq 0$ for all $l$, and $a_l = 0$ exactly for $l \in S$.
+
+Let $i < j$ be labels of $S$. We claim that $(i,j) \in \cP$. Otherwise there are labels $p, q, r$ with
+$$
+[i,p,q,r] > 0, \qquad [i,j,q,r] > 0, \qquad [i,p,j,r] > 0, \qquad [i,p,q,j] > 0 ;
+$$
+a list of such labels for the $45$ pairs outside $\cP$ is part of the proof (\lean{nonEdgeCert}). By Cramer's rule
+$$
+[i,p,q,r] \, (x_j - x_i) = [i,j,q,r] \, (x_p - x_i) + [i,p,j,r] \, (x_q - x_i) + [i,p,q,j] \, (x_r - x_i) ,
+$$
+so that the vector from $x_i$ to $x_j$ is a combination with positive coefficients of three vectors to other points. The inner product with $u$ gives $0 = [i,j,q,r] \, a_p + [i,p,j,r] \, a_q + [i,p,q,j] \, a_r$, since $a_i = a_j = 0$. No term on the right is positive, hence $a_p = a_q = a_r = 0$. So $u$ is orthogonal to three vectors with the determinant $[i,p,q,r] \neq 0$, and $u = 0$, a contradiction.
+
+Let $i < j < k$ be labels of $S$, and let $n = (x_j - x_i) \times (x_k - x_i)$. The vector $u$ is orthogonal to $x_j - x_i$ and to $x_k - x_i$, which gives the identity
+$$
+|n|^2 \, a_l = \langle u, n \rangle \, [i,j,k,l] \qquad \text{for all } l .
+$$
+If $[i,j,k,l] \neq 0$ for some $l$, then $n \neq 0$, and $\langle u, n \rangle \neq 0$: otherwise $a_l = 0$, and $u$ would be orthogonal to three vectors with a determinant other than $0$. Since $a_l \leq 0$ for all $l$, the numbers $[i,j,k,l]$ then have no two opposite signs. For a triple $i < j < k$ outside $\mathcal{T}$ there are labels $l$, $l'$ with $[i,j,k,l] > 0 > [i,j,k,l']$; the kernel finds them for each of the $264$ triples. So $(i,j,k) \in \mathcal{T}$. Then $[i,j,k,l] \neq 0$ for all $l \notin \{i,j,k\}$, hence $a_l \neq 0$, and $S = \{i,j,k\}$.
+
+So $S$ has one label, or two labels that form a pair of $\cP$, or three labels that form a triple of $\mathcal{T}$.
+
+\emph{The inner products.} The inner product of two points of $x$ differs from that of the table by at most $10^{-9}$. For the table the inner products lie between $0.3060$ and $0.6113$ for the pairs of $\cP$ and are at most $-0.1043$ for the other pairs; this is one check of the kernel. \qed
+
 \section{The proof in Lean}\label{sec:lean}
 
-The proof of Theorem \ref{thm:thomson13} in Lean has three parts. The library of checkers contains the checkers and their theorems of soundness (\file{LeanCode/CAP/}, \file{LeanCode/N11/ParallelResearch1/Circ/}, \file{LeanCode/N13/Enum/}, \file{LeanCode/N13/Cell/}, \file{LeanCode/N13/Local/}). The generated modules contain the data of the certificates and end with Theorems \ref{thm:route}, \ref{thm:confine} and \ref{thm:gseven} (\file{Certificates/}); there are $3100$ of them, with $56063$ evaluations of the kernel. The $15$ files of the analytic part (\file{LeanCode/N13/Analytic/}), with $5093$ lines, prove \lean{N13.cellThomson13\_of} and \lean{N13.thomson13\_of}, the same theorems with the symmetry, \lean{N13.cellThomson13Sym\_of} and \lean{N13.thomson13Sym\_of}, and Theorem \ref{thm:group}.
+The proof of Theorem \ref{thm:thomson13} in Lean has three parts. The library of checkers contains the checkers and their theorems of soundness (\file{LeanCode/CAP/}, \file{LeanCode/N11/ParallelResearch1/Circ/}, \file{LeanCode/N13/Enum/}, \file{LeanCode/N13/Cell/}, \file{LeanCode/N13/Local/}). The generated modules contain the data of the certificates and end with Theorems \ref{thm:route}, \ref{thm:confine} and \ref{thm:gseven} (\file{Certificates/}); there are $3100$ of them, with $56063$ evaluations of the kernel. The $16$ files of the analytic part (\file{LeanCode/N13/Analytic/}), with $5881$ lines, prove \lean{N13.cellThomson13\_of} and \lean{N13.thomson13\_of}, the same theorems with the symmetry, \lean{N13.cellThomson13Sym\_of} and \lean{N13.thomson13Sym\_of}, and Theorems \ref{thm:group} and \ref{thm:poly}.
 
 The theorem \lean{N13.cellThomson13\_of} has six hypotheses: the structure of Theorem \ref{thm:gseven} with bounds for its constants, statement (h), the first part of Theorem \ref{thm:confine}, the bounds for the numbers $\tau_{ab}$ of Section \ref{sec:analytic}, a configuration of $K$ with energy at most $\tilde E$, and the distance $5 \cdot 10^{-16}$ between $p$ and $X^{\circ}$. The module \file{Certificates/Theorem/N13T.lean} applies it to the theorems of the generated modules and so proves Theorem \ref{thm:cell} (\lean{N13T.cellThomson13}). It proves the bounds for the constants and the $39$ comparisons of coordinates by $52$ evaluations of the kernel on the data of the generated modules; the largest difference between a coordinate of $p$ and of $X^{\circ}$ is $4.75 \cdot 10^{-16}$. The module \file{Certificates/Theorem/T17A.lean} applies \lean{N13.thomson13\_of} to \lean{N13R.route} and \lean{N13T.cellThomson13}. It tests that \lean{N13.T17A.thomson13} depends on the axioms \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound} only. No step uses \lean{native\_decide} or \lean{sorry}.
 
-The module \file{Certificates/Theorem/T17S.lean} proves \eqref{eq:psym}: the module \file{N13T.lean} reads each of the $39$ coordinates of $p$ from the data by an evaluation of the kernel, and the $78$ identities compare these values. The theorem \lean{N13.cellThomson13Sym\_of} has the hypotheses of \lean{N13.cellThomson13\_of} and \eqref{eq:psym}. The module applies it and \lean{N13.thomson13Sym\_of}, and it tests the axioms of \lean{N13.T17S.thomson13Sym}. Finally \file{Showcase_WithProofs.lean} passes to points of the Euclidean space and to linear isometries. It adds the converse of the case of equality, which is (A1), and it obtains (d) from \lean{N13.T17S.thomson13Sym} and \lean{sym\_exact\_E}.
+The module \file{Certificates/Theorem/T17S.lean} proves \eqref{eq:psym}: the module \file{N13T.lean} reads each of the $39$ coordinates of $p$ from the data by an evaluation of the kernel, and the $78$ identities compare these values. The theorem \lean{N13.cellThomson13Sym\_of} has the hypotheses of \lean{N13.cellThomson13\_of} and \eqref{eq:psym}. The module applies it and \lean{N13.thomson13Sym\_of}, and it tests the axioms of \lean{N13.T17S.thomson13Sym}. Finally \file{Showcase_WithProofs.lean} passes to points of the Euclidean space and to linear isometries. It adds the converse of the case of equality, which is (A1), it obtains (d) from \lean{N13.T17S.thomson13Sym} and \lean{sym\_exact\_E}, and (e) from (a) and \lean{polyhedron\_of\_close}. The file of Theorem \ref{thm:poly} uses the table of the candidate and no generated module: nine evaluations of the kernel in integers establish its facts about the table and the two lists.
 
 \begin{thebibliography}{9}
 \bibitem{T11} \emph{The Thomson problem for eleven points: the arguments of the proof}, note in the repository \url{https://github.com/lukasliehr/Thomson-11-Points}, November 2026.

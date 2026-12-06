@@ -28,4 +28,9 @@ The proof has two halves. Both rest on certificates, and the first one also on a
   the minimizer to points of the minimizer is one of four maps. The Lean files are
   [Symmetry.lean](../LeanCode/N13/Analytic/Symmetry.lean) and
   [Group.lean](../LeanCode/N13/Analytic/Group.lean) of the same folder.
-* Section 7 lists the parts of the proof in Lean.
+* Section 7 proves that the convex hull of the minimizer is a polyhedron with 33 edges and 22
+  triangular faces. The statement holds for every configuration within $10^{-10}$ of the table of
+  the theorem: the signs of finitely many determinants of the table decide which planes through
+  three points have all other points on one side. The Lean file is
+  [Polyhedron.lean](../LeanCode/N13/Analytic/Polyhedron.lean) of the same folder.
+* Section 8 lists the parts of the proof in Lean.
