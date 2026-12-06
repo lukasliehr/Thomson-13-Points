@@ -10,6 +10,10 @@
     "Thomson13.E",
     "Thomson13.Congruent",
     "Thomson13.IsUniqueMinimizer",
+    "Thomson13.mirrorX",
+    "Thomson13.mirrorY",
+    "Thomson13.IsSymmetry",
+    "Thomson13.HasSymmetryGroupC2v",
     "Thomson13.X₀"
   ],
   "permitted_axioms": [

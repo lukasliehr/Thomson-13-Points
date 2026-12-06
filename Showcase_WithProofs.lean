@@ -1,5 +1,6 @@
 import Mathlib
-import Certificates.Theorem.T17A
+import Certificates.Theorem.T17S
+import N13.Analytic.Group
 
 /-!
 # The Thomson problem for 13 points
@@ -7,7 +8,8 @@ import Certificates.Theorem.T17A
 The Thomson problem asks for the configurations of `N` points on the unit sphere of `ℝ³` that
 minimize the Coulomb energy, the sum of the reciprocal distances over all pairs of points.
 This file states its solution for `N = 13`: a minimizer exists, it is unique up to orthogonal
-transformations and relabelling of the points, and its coordinates are given up to `10⁻¹⁰`.
+transformations and relabelling of the points, its symmetry group is `C₂ᵥ`, and its coordinates are
+given up to `10⁻¹⁰`.
 
 All definitions needed to read the statement are included here.
 This companion supplies the complete proof of the statement in `Showcase.lean`.
@@ -45,6 +47,30 @@ exactly at its congruent copies. -/
 def IsUniqueMinimizer (Z : Fin 13 → Point) : Prop :=
   IsConfiguration Z ∧ ∀ Y, IsConfiguration Y →
     E Z ≤ E Y ∧ (E Y = E Z ↔ Congruent Y Z)
+
+/-! ## The symmetry group -/
+
+/-- The reflection of `ℝ³` in the plane `x = 0`. -/
+def mirrorX (p : Point) : Point := !₂[-p 0, p 1, p 2]
+
+/-- The reflection of `ℝ³` in the plane `y = 0`. -/
+def mirrorY (p : Point) : Point := !₂[p 0, -p 1, p 2]
+
+/-- The map `f` of `ℝ³` is a symmetry of the configuration `Z`: it maps the set of the points of `Z`
+onto itself. Here `Set.range Z` is the set `{Z 0, …, Z 12}` of the points of `Z`, and `f '' S` is
+the image of the set `S` under `f`. -/
+def IsSymmetry (f : Point → Point) (Z : Fin 13 → Point) : Prop :=
+  f '' Set.range Z = Set.range Z
+
+/-- The symmetry group of `Z` is the group `C₂ᵥ` with the mirror planes `x = 0` and `y = 0`: the
+reflections in these two planes are symmetries of `Z`, and every orthogonal transformation that is a
+symmetry of `Z` is one of four maps, namely the identity, one of the two reflections, or their
+composition, which is the rotation by `π` about the `z`-axis. Here `⇑U` is the orthogonal
+transformation `U` as a map of `ℝ³`. -/
+def HasSymmetryGroupC2v (Z : Fin 13 → Point) : Prop :=
+  IsSymmetry mirrorX Z ∧ IsSymmetry mirrorY Z ∧
+    ∀ U : Point ≃ₗᵢ[ℝ] Point, IsSymmetry U Z →
+      ⇑U = id ∨ ⇑U = mirrorX ∨ ⇑U = mirrorY ∨ ⇑U = mirrorX ∘ mirrorY
 
 /-! ## The coordinates of the minimizer -/
 
@@ -132,25 +158,96 @@ private theorem E_eq_of_congruent {Y Z : Fin 13 → Point} (h : Congruent Y Z) :
   exact N13.Analytic.pairsum_comp_perm (fun i j => 1 / ‖Z i - Z j‖)
     (fun i j => by rw [norm_sub_rev]) (fun i => by simp) σ
 
+/-- The reflection in the plane `x = 0` maps the points of a configuration with the mirror symmetry
+of the proof to its points. -/
+private theorem mirrorX_toE {x : Fin 13 → Fin 3 → ℝ}
+    (h : ∀ i k, x (N13.sigX i) k = N13.sgnX k * x i k) (i : Fin 13) :
+    mirrorX (N13.Analytic.toE x i) = N13.Analytic.toE x (N13.sigX i) := by
+  ext k
+  fin_cases k <;> simp [mirrorX, N13.Analytic.toE, h, N13.sgnX]
+
+/-- The same for the reflection in the plane `y = 0`. -/
+private theorem mirrorY_toE {x : Fin 13 → Fin 3 → ℝ}
+    (h : ∀ i k, x (N13.sigY i) k = N13.sgnY k * x i k) (i : Fin 13) :
+    mirrorY (N13.Analytic.toE x i) = N13.Analytic.toE x (N13.sigY i) := by
+  ext k
+  fin_cases k <;> simp [mirrorY, N13.Analytic.toE, h, N13.sgnY]
+
+/-- A map that permutes the points of a configuration by an involution of the labels is a symmetry
+of the configuration. -/
+private theorem isSymmetry_of_involutive {f : Point → Point} {X : Fin 13 → Point} {σ : Fin 13 → Fin 13}
+    (hσ : Function.Involutive σ) (h : ∀ i, f (X i) = X (σ i)) : IsSymmetry f X := by
+  unfold IsSymmetry
+  ext q
+  constructor
+  · rintro ⟨_, ⟨i, rfl⟩, rfl⟩
+    exact ⟨σ i, (h i).symm⟩
+  · rintro ⟨i, rfl⟩
+    exact ⟨X (σ i), ⟨σ i, rfl⟩, by rw [h, hσ i]⟩
+
+/-- An orthogonal transformation that is a symmetry of the minimizer of the proof is one of the four
+maps of the group `C₂ᵥ`. -/
+private theorem c2v_only {x : Fin 13 → Fin 3 → ℝ} (hi : Function.Injective x)
+    (hdec : ∀ i k, |x i k - N13.Xdec i k| ≤ 1 / 10 ^ 10) (hmir : N13.Mirror x)
+    (U : Point ≃ₗᵢ[ℝ] Point) (hU : IsSymmetry U (N13.Analytic.toE x)) :
+    ⇑U = id ∨ ⇑U = mirrorX ∨ ⇑U = mirrorY ∨ ⇑U = mirrorX ∘ mirrorY := by
+  have h : ∀ i, ∃ j, U (N13.Analytic.toE x i) = N13.Analytic.toE x j := by
+    intro i
+    have hmem : U (N13.Analytic.toE x i) ∈ U '' Set.range (N13.Analytic.toE x) := ⟨_, ⟨i, rfl⟩, rfl⟩
+    unfold IsSymmetry at hU
+    rw [hU] at hmem
+    obtain ⟨j, hj⟩ := hmem
+    exact ⟨j, hj.symm⟩
+  obtain ⟨a, b, ha, hb, hab⟩ := N13.Analytic.sym_exact_E hi hdec hmir U h
+  rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
+  · left
+    funext v
+    rw [hab v]
+    ext k
+    fin_cases k <;> simp
+  · right; right; left
+    funext v
+    rw [hab v]
+    ext k
+    fin_cases k <;> simp [mirrorY]
+  · right; left
+    funext v
+    rw [hab v]
+    ext k
+    fin_cases k <;> simp [mirrorX]
+  · right; right; right
+    funext v
+    rw [hab v]
+    ext k
+    fin_cases k <;> simp [mirrorX, mirrorY]
+
 /-- **The Thomson problem for 13 points.** There is a configuration `X` with the following
 properties.
 
 * `X` is a configuration of 13 distinct points on the unit sphere, every such configuration `Y`
   satisfies `E(X) ≤ E(Y)`, and equality holds exactly when `Y` arises from `X` by an orthogonal
   transformation and a relabelling of the points.
+* The symmetry group of `X` is `C₂ᵥ`: the reflections in the planes `x = 0` and `y = 0` map the set
+  of the points of `X` onto itself, and the only orthogonal transformations with this property are
+  the identity, these two reflections and their composition.
 * Every coordinate `X i k` of `X` agrees with the entry `X₀ i k` of the table up to `10⁻¹⁰`.
   Here `i` runs through the labels `0, …, 12` of the points and `k` through the coordinates
   `0, 1, 2`.
-* The minimal energy `E(X)` lies in the interval `(58.853230512, 58.853230612]`. -/
+* The minimal energy `E(X)` lies in the interval `(58.853230512, 58.853230612]`.
+
+Every minimizer arises from `X` by an orthogonal transformation and a relabelling of the points, so
+that its symmetry group arises from that of `X` by the same orthogonal transformation. -/
 theorem thomson_13_points :
     ∃ X : Fin 13 → Point,
       IsUniqueMinimizer X ∧
+      HasSymmetryGroupC2v X ∧
       (∀ i k, |X i k - X₀ i k| ≤ 1 / 10 ^ 10) ∧
       58.853230512 < E X ∧ E X ≤ 58.853230612 := by
-  -- The theorem in the coordinates of the proof (`Certificates/Theorem/T17A.lean`), for a
+  -- The theorem in the coordinates of the proof (`Certificates/Theorem/T17S.lean`), for a
   -- configuration `x` with coordinates `Fin 13 → Fin 3 → ℝ`.
-  obtain ⟨x, hs, hi, hdec, hlo, hhi, hmin⟩ : N13.Thomson13 := N13.T17A.thomson13
-  refine ⟨N13.Analytic.toE x, ⟨isConfiguration_toE hs hi, fun Y hY => ?_⟩, fun i k => ?_, ?_, ?_⟩
+  obtain ⟨x, hs, hi, hdec, hlo, hhi, hmin, hmir⟩ : N13.Thomson13Sym := N13.T17S.thomson13Sym
+  refine ⟨N13.Analytic.toE x, ⟨isConfiguration_toE hs hi, fun Y hY => ?_⟩, ⟨?_, ?_, ?_⟩,
+    fun i k => ?_, ?_, ?_⟩
   · -- minimality and the case of equality
     obtain ⟨hYs, hYi⟩ := coords_of_isConfiguration hY
     obtain ⟨hle, heq⟩ := hmin (coords Y) hYs hYi
@@ -158,6 +255,12 @@ theorem thomson_13_points :
     refine ⟨hle, fun h => congruent_of_coords (heq h), fun h => ?_⟩
     rw [← E_eq Y, ← E_toE]
     exact E_eq_of_congruent h
+  · -- the reflection in the plane `x = 0`
+    exact isSymmetry_of_involutive N13.Analytic.sigX_invol (mirrorX_toE hmir.1)
+  · -- the reflection in the plane `y = 0`
+    exact isSymmetry_of_involutive N13.Analytic.sigY_invol (mirrorY_toE hmir.2)
+  · -- no further symmetry
+    exact fun U hU => c2v_only hi hdec hmir U hU
   · -- the coordinates
     rw [X₀_eq]
     exact hdec i k

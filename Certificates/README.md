@@ -4,7 +4,7 @@ The computational part of the proof consists of seven statements, (G1) to (G7); 
 [AnalyticArguments/analytic_arguments.pdf](../AnalyticArguments/analytic_arguments.pdf), Sections 3 and 4.
 Each of them is established by certificates: exact data on which the Lean kernel evaluates a checker.
 The checkers and the theorems that derive a mathematical statement from an accepted check are in
-[LeanCode](../LeanCode). This folder holds the data: 3,100 generated Lean modules.
+[LeanCode](../LeanCode). This folder holds the data: 3,101 Lean modules.
 
 | Folder | Statement | Modules | Main theorems |
 | --- | --- | ---: | --- |
@@ -16,7 +16,7 @@ The checkers and the theorems that derive a mathematical statement from an accep
 | [G6_InnerBox](G6_InnerBox) | (G6): inside the box the energy minus a quadratic penalty exceeds $\tilde E - 10^{-7}$ | 2 | `N13G.C13_inner_d100_D6_c00300_v1.conf` |
 | [G7_LocalConstants](G7_LocalConstants) | (G7): bounds for a polynomial below the energy at a reference configuration | 43 | `N13L.g7`, `N13L.link_0` |
 | [Route](Route) | (G2) to (G5) as one theorem: every configuration of thirteen distinct points of the sphere with energy at most $\tilde E$ lies in $K$ with some numbering | 1 | `N13R.route` |
-| [Theorem](Theorem) | the theorem about the cell $K$, and the theorem in coordinates | 2 | `N13T.cellThomson13`, `N13.T17A.thomson13` |
+| [Theorem](Theorem) | the theorem about the cell $K$, the theorem in coordinates, and both with the two mirror symmetries of the minimizer | 3 | `N13T.cellThomson13`, `N13.T17A.thomson13`, `N13.T17S.thomson13Sym` |
 
 The folder `G5_Cells` has six parts: `Shell` and `Outer` (the certificates of the cell $K$ around the
 box), `ExtendedA`, `ExtendedB` and `ExtendedDeg8` (the certificates of the two extended cells, of the
@@ -32,13 +32,14 @@ the checker on the data. There are 2,955 data modules with 14.7 GB of source. Th
 A **statement module** applies the soundness theorems of the library to the checks of data modules and
 obtains statements about configurations of points. The statement modules of a theorem end with a test
 that it depends on the axioms `propext`, `Classical.choice` and `Quot.sound` only
-(`#guard_msgs in #print axioms …`). The 145 statement modules are stored as they are; they are the files
-to read. Start with [Route/N13R.lean](Route/N13R.lean), [Theorem/N13T.lean](Theorem/N13T.lean) and
-[Theorem/T17A.lean](Theorem/T17A.lean).
+(`#guard_msgs in #print axioms …`). The 146 statement modules are stored as they are; they are the files
+to read. Start with [Route/N13R.lean](Route/N13R.lean), [Theorem/N13T.lean](Theorem/N13T.lean),
+[Theorem/T17A.lean](Theorem/T17A.lean) and [Theorem/T17S.lean](Theorem/T17S.lean).
 
 Every Lean file below this folder is a module of the Lake library `Certificates`; the module
 `Certificates.G3_Exclusions.X07.SX13_L07_0000` is the file `G3_Exclusions/X07/SX13_L07_0000.lean`. The
-header of a module names the program that wrote it. These programs are not part of this repository, and
+modules were written by programs, and the header of a module names its program; the one module without
+such a line is [Theorem/T17S.lean](Theorem/T17S.lean). The programs are not part of this repository, and
 nothing in the verification depends on them: Lean checks the modules as they are.
 
 ## Unpacking
@@ -49,7 +50,7 @@ Lean needs the data modules as `.lean` files. From the root of the repository:
 python3 Certificates/unpack.py
 ```
 
-This writes `<name>.lean` next to every `<name>.lean.xz` (14.7 GB) and then compares all 3,100 modules with
+This writes `<name>.lean` next to every `<name>.lean.xz` (14.7 GB) and then compares all 3,101 modules with
 [MANIFEST.sha256](MANIFEST.sha256), which lists the SHA-256 of every module in its unpacked form. The
 program needs Python 3 only. Without Python the same is done by
 

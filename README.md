@@ -2,16 +2,18 @@
 
 This repository contains a Lean 4 formalization of the solution of the Thomson problem for
 $N=13$ points on the sphere $S^2$. The main theorem says that the Coulomb energy has a minimizer,
-that the minimizer is unique up to orthogonal transformations and relabelling of the points, and
-where it lies: its coordinates are given up to $10^{-10}$.
+that the minimizer is unique up to orthogonal transformations and relabelling of the points, that
+its symmetry group is $C_{2v}$, and where it lies: its coordinates are given up to $10^{-10}$.
 
-These coordinates determine the shape of the minimizer: its points are the vertices of a convex
-polyhedron with 22 triangular faces and 33 edges, in which one vertex has four neighbours, ten
-vertices have five and two have six. The edges join the pairs of points whose angular distance
-lies between 52° and 73°; every other pair is more than 95° apart. Numerically the polyhedron has
-two perpendicular mirror planes through the vertex with four neighbours (symmetry group
-$C_{2v}$). The Lean statement contains the coordinates; it does not contain the polyhedron or its
-symmetry.
+The group $C_{2v}$ consists of four orthogonal transformations: the identity, the reflections in
+two perpendicular planes, and the rotation by $\pi$ about the line in which the planes meet. These
+four map the minimizer onto itself, and by the theorem no other orthogonal transformation does.
+One point of the minimizer lies on the axis of the rotation, eight points lie in the two planes,
+four in each, and the other four are the corners of a rectangle. The coordinates determine the
+shape further: the points are the vertices of a convex polyhedron with 22 triangular faces and 33
+edges, in which the vertex on the axis has four neighbours, ten vertices have five and two have
+six. The edges join the pairs of points whose angular distance lies between 52° and 73°; every
+other pair is more than 95° apart. The polyhedron is not part of the Lean statement.
 
 ![The minimizer for 13 points on the unit sphere, rotating about its axis of symmetry.](Visualization/thomson-13-minimizer.svg)
 
@@ -52,9 +54,18 @@ such that the following holds:
 1. Every configuration $Y$ of 13 distinct points on $S^2$ satisfies $E(Y)\ge E(X)$, with equality
    if and only if $Y$ arises from $X$ by an orthogonal transformation and a relabelling of the
    points.
-2. If $x_{i,k}$ denotes the $k$-th coordinate of the point $x_i$, then
+2. The symmetry group of $X$ is $C_{2v}$: the reflections $(a,b,c)\mapsto(-a,b,c)$ and
+   $(a,b,c)\mapsto(a,-b,c)$ of $\mathbb{R}^3$ map the set
+   $\lbrace x_1,\ldots,x_{13}\rbrace$ onto itself, and the only orthogonal transformations of
+   $\mathbb{R}^3$ with this property are the identity, these two reflections and their
+   composition, the rotation $(a,b,c)\mapsto(-a,-b,c)$.
+3. If $x_{i,k}$ denotes the $k$-th coordinate of the point $x_i$, then
    $|x_{i,k}-x^0_{i,k}|\le 10^{-10}$ for all $i=1,\ldots,13$ and $k=1,2,3$.
-3. The minimal energy satisfies $58.853230512\lt E(X)\le 58.853230612$.
+4. The minimal energy satisfies $58.853230512\lt E(X)\le 58.853230612$.
+
+By the first property every minimizer arises from $X$ by an orthogonal transformation $U$ and a
+relabelling, so that its symmetry group consists of the four transformations $USU^{-1}$, where $S$
+runs through the symmetry group of $X$.
 
 `thomson_13_points` is the Lean formulation of this theorem. The following declaration is from
 [Showcase.lean](Showcase.lean), which contains all definitions that the statement uses and imports
@@ -64,8 +75,20 @@ only Mathlib.
 theorem thomson_13_points :
     ∃ X : Fin 13 → Point,
       IsUniqueMinimizer X ∧
+      HasSymmetryGroupC2v X ∧
       (∀ i k, |X i k - X₀ i k| ≤ 1 / 10 ^ 10) ∧
       58.853230512 < E X ∧ E X ≤ 58.853230612
+```
+
+The second property is the following definition of the same file, in which `mirrorX` and `mirrorY`
+are the two reflections and `IsSymmetry f Z` says that `f` maps the set of the points of `Z` onto
+itself.
+
+```lean
+def HasSymmetryGroupC2v (Z : Fin 13 → Point) : Prop :=
+  IsSymmetry mirrorX Z ∧ IsSymmetry mirrorY Z ∧
+    ∀ U : Point ≃ₗᵢ[ℝ] Point, IsSymmetry U Z →
+      ⇑U = id ∨ ⇑U = mirrorX ∨ ⇑U = mirrorY ∨ ⇑U = mirrorX ∘ mirrorY
 ```
 
 <table><tr><td>
@@ -83,8 +106,10 @@ theorem thomson_13_points :
   in place of the proof. Mathlib is its only import.
 - [Showcase_WithProofs.lean](Showcase_WithProofs.lean): the same definitions and the same
   statement with the complete proof, followed by a test of its axioms.
-- [LeanCode/N13/Thomson.lean](LeanCode/N13/Thomson.lean): the theorem in the coordinates of
-  the proof, `N13.Thomson13`.
+- [LeanCode/N13/Thomson.lean](LeanCode/N13/Thomson.lean) and
+  [LeanCode/N13/Symmetry.lean](LeanCode/N13/Symmetry.lean): the theorem in the coordinates of the
+  proof, `N13.Thomson13`, and the same theorem with the two mirror symmetries of the minimizer,
+  `N13.Thomson13Sym`.
 - [Certificates/Route/N13R.lean](Certificates/Route/N13R.lean) and
   [Certificates/G7_LocalConstants/N13L_G7.lean](Certificates/G7_LocalConstants/N13L_G7.lean): the
   statements that the proof takes from its certificates, `N13R.route` and `N13L.g7`. The first
@@ -92,11 +117,17 @@ theorem thomson_13_points :
   products of the minimizer.
 - [Certificates/Theorem/N13T.lean](Certificates/Theorem/N13T.lean): the theorem for the
   configurations with this pattern, `N13T.cellThomson13 : N13.CellThomson13`.
-- [Certificates/Theorem/T17A.lean](Certificates/Theorem/T17A.lean): the theorem
-  `N13.T17A.thomson13 : N13.Thomson13`.
+- [Certificates/Theorem/T17A.lean](Certificates/Theorem/T17A.lean) and
+  [Certificates/Theorem/T17S.lean](Certificates/Theorem/T17S.lean): the theorems
+  `N13.T17A.thomson13 : N13.Thomson13` and `N13.T17S.thomson13Sym : N13.Thomson13Sym`.
 - [LeanCode/N13/Analytic/Main.lean](LeanCode/N13/Analytic/Main.lean) and
   [LeanCode/N13/Analytic/Global.lean](LeanCode/N13/Analytic/Global.lean): the analytic part,
   `N13.cellThomson13_of` and `N13.thomson13_of`.
+- [LeanCode/N13/Analytic/Symmetry.lean](LeanCode/N13/Analytic/Symmetry.lean) and
+  [LeanCode/N13/Analytic/Group.lean](LeanCode/N13/Analytic/Group.lean): the symmetry group. The
+  two reflections map the minimizer to itself because the minimizer is unique
+  (`N13.cellThomson13Sym_of`, `N13.thomson13Sym_of`), and no further orthogonal transformation
+  does (`N13.Analytic.sym_exact`).
 - [comparator.json](comparator.json): Comparator configuration for the theorem and its
   definitions in the two showcase files.
 
@@ -106,7 +137,7 @@ theorem thomson_13_points :
 | --- | --- |
 | [Showcase.lean](Showcase.lean) | The statement of the main theorem, self-contained on the basis of Mathlib. |
 | [Showcase_WithProofs.lean](Showcase_WithProofs.lean) | The same statement with its proof. |
-| [Certificates](Certificates) | The numerical certificates: 3,100 Lean modules with exact data, the kernel checks and the statements that follow from them. The 2,955 modules with data are stored compressed. |
+| [Certificates](Certificates) | The numerical certificates: 3,101 Lean modules with exact data, the kernel checks and the statements that follow from them. The 2,955 modules with data are stored compressed. |
 | [AnalyticArguments](AnalyticArguments) | The proof in the form that Lean verifies (TeX and PDF): the theorem, the statements that Lean takes from the certificates, and the analytic arguments. |
 | [LeanCode](LeanCode) | The Lean code of the verification: statement, checkers, soundness theorems, analytic part. |
 | [Visualization](Visualization) | The animation above, an SVG file of 106 kB, and the program that writes it. |
@@ -133,6 +164,6 @@ this setting. `LEAN_NUM_THREADS` is the number of modules compiled at a time. Th
 how many these can be: 276 modules, the certificates of the degree 10 and the certificates of the
 degree 8 for all thirteen points, need between 10 and 16 GB each, every other module of the
 certificates needs at most 7 GB, and the last module, `Showcase_WithProofs`, needs 10 GB. A
-complete build on Linux compiles 3,221 modules of this repository on top of Mathlib in 22 hours
+complete build on Linux compiles 3,225 modules of this repository on top of Mathlib in 22 hours
 of CPU time, which were 2.3 hours with 2 to 30 modules at a time on a server that ran other jobs.
 The unpacked modules need 14.7 GB of disk space and the `.lake` directory about 17 GB.

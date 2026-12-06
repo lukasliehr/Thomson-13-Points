@@ -6,7 +6,8 @@ import Mathlib
 The Thomson problem asks for the configurations of `N` points on the unit sphere of `ℝ³` that
 minimize the Coulomb energy, the sum of the reciprocal distances over all pairs of points.
 This file states its solution for `N = 13`: a minimizer exists, it is unique up to orthogonal
-transformations and relabelling of the points, and its coordinates are given up to `10⁻¹⁰`.
+transformations and relabelling of the points, its symmetry group is `C₂ᵥ`, and its coordinates are
+given up to `10⁻¹⁰`.
 
 All definitions needed to read the statement are included here, and Mathlib is the only import.
 The same statement, with its proof, appears in `Showcase_WithProofs.lean`.
@@ -45,6 +46,30 @@ def IsUniqueMinimizer (Z : Fin 13 → Point) : Prop :=
   IsConfiguration Z ∧ ∀ Y, IsConfiguration Y →
     E Z ≤ E Y ∧ (E Y = E Z ↔ Congruent Y Z)
 
+/-! ## The symmetry group -/
+
+/-- The reflection of `ℝ³` in the plane `x = 0`. -/
+def mirrorX (p : Point) : Point := !₂[-p 0, p 1, p 2]
+
+/-- The reflection of `ℝ³` in the plane `y = 0`. -/
+def mirrorY (p : Point) : Point := !₂[p 0, -p 1, p 2]
+
+/-- The map `f` of `ℝ³` is a symmetry of the configuration `Z`: it maps the set of the points of `Z`
+onto itself. Here `Set.range Z` is the set `{Z 0, …, Z 12}` of the points of `Z`, and `f '' S` is
+the image of the set `S` under `f`. -/
+def IsSymmetry (f : Point → Point) (Z : Fin 13 → Point) : Prop :=
+  f '' Set.range Z = Set.range Z
+
+/-- The symmetry group of `Z` is the group `C₂ᵥ` with the mirror planes `x = 0` and `y = 0`: the
+reflections in these two planes are symmetries of `Z`, and every orthogonal transformation that is a
+symmetry of `Z` is one of four maps, namely the identity, one of the two reflections, or their
+composition, which is the rotation by `π` about the `z`-axis. Here `⇑U` is the orthogonal
+transformation `U` as a map of `ℝ³`. -/
+def HasSymmetryGroupC2v (Z : Fin 13 → Point) : Prop :=
+  IsSymmetry mirrorX Z ∧ IsSymmetry mirrorY Z ∧
+    ∀ U : Point ≃ₗᵢ[ℝ] Point, IsSymmetry U Z →
+      ⇑U = id ∨ ⇑U = mirrorX ∨ ⇑U = mirrorY ∨ ⇑U = mirrorX ∘ mirrorY
+
 /-! ## The coordinates of the minimizer -/
 
 /-- Thirteen points with explicit decimal coordinates, which approximate the minimizer. The
@@ -74,13 +99,20 @@ properties.
 * `X` is a configuration of 13 distinct points on the unit sphere, every such configuration `Y`
   satisfies `E(X) ≤ E(Y)`, and equality holds exactly when `Y` arises from `X` by an orthogonal
   transformation and a relabelling of the points.
+* The symmetry group of `X` is `C₂ᵥ`: the reflections in the planes `x = 0` and `y = 0` map the set
+  of the points of `X` onto itself, and the only orthogonal transformations with this property are
+  the identity, these two reflections and their composition.
 * Every coordinate `X i k` of `X` agrees with the entry `X₀ i k` of the table up to `10⁻¹⁰`.
   Here `i` runs through the labels `0, …, 12` of the points and `k` through the coordinates
   `0, 1, 2`.
-* The minimal energy `E(X)` lies in the interval `(58.853230512, 58.853230612]`. -/
+* The minimal energy `E(X)` lies in the interval `(58.853230512, 58.853230612]`.
+
+Every minimizer arises from `X` by an orthogonal transformation and a relabelling of the points, so
+that its symmetry group arises from that of `X` by the same orthogonal transformation. -/
 theorem thomson_13_points :
     ∃ X : Fin 13 → Point,
       IsUniqueMinimizer X ∧
+      HasSymmetryGroupC2v X ∧
       (∀ i k, |X i k - X₀ i k| ≤ 1 / 10 ^ 10) ∧
       58.853230512 < E X ∧ E X ≤ 58.853230612 := by
   sorry
