@@ -5,6 +5,14 @@ $N=13$ points on the sphere $S^2$. The main theorem says that the Coulomb energy
 that the minimizer is unique up to orthogonal transformations and relabelling of the points, and
 where it lies: its coordinates are given up to $10^{-10}$.
 
+These coordinates determine the shape of the minimizer: its points are the vertices of a convex
+polyhedron with 22 triangular faces and 33 edges, in which one vertex has four neighbours, ten
+vertices have five and two have six. The edges join the pairs of points whose angular distance
+lies between 52° and 73°; every other pair is more than 95° apart. Numerically the polyhedron has
+two perpendicular mirror planes through the vertex with four neighbours (symmetry group
+$C_{2v}$). The Lean statement contains the coordinates; it does not contain the polyhedron or its
+symmetry.
+
 ![The minimizer for 13 points on the unit sphere, rotating about its axis of symmetry.](Visualization/thomson-13-minimizer.svg)
 
 ## Preliminaries
